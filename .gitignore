@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Entornos virtuales
+.venv/
+venv/
+env/
+
+# macOS / editores
+.DS_Store
+.AppleDouble
+.LSOverride
+.vscode/
+.idea/
+
+# Archivos temporales y salidas de prueba
+*.lpress
+*.compressed.*
+*.tmp

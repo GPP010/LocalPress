@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "localpress"
+version = "1.1.0"
+description = "Software local de compresión extrema universal: contenedor sin pérdida .lpress multi-motor y optimización multimedia (AVIF, WebP, HEVC, AV1, Opus, Office/PDF)"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+keywords = [
+    "compression",
+    "archiver",
+    "lzma2",
+    "zstd",
+    "brotli",
+    "avif",
+    "webp",
+    "ffmpeg",
+    "hevc",
+    "av1",
+    "opus",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: System :: Archiving :: Compression",
+    "Topic :: Multimedia :: Graphics :: Graphics Conversion",
+    "Topic :: Multimedia :: Video :: Conversion",
+]
+dependencies = []
+
+[project.optional-dependencies]
+full = [
+    "fastapi>=0.110.0",
+    "uvicorn>=0.27.0",
+    "pillow>=10.0.0",
+    "numpy>=1.24.0",
+    "rich>=13.0.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "httpx>=0.27.0",
+]
+
+[project.scripts]
+localpress = "localpress.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["localpress*"]
+
+[tool.setuptools.package-data]
+"localpress.web" = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
