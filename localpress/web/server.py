@@ -1,4 +1,4 @@
-"""Servidor FastAPI local para LocalPress."""
+"""Local FastAPI server for LocalPress."""
 
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ class CompressRequest(BaseModel):
     path: Optional[str] = None
     token: Optional[str] = None
     tokens: Optional[List[str]] = None
-    bundle_name: str = "paquete_localpress"
+    bundle_name: str = "localpress_bundle"
     strategy: str = "lossless"  # "lossless" | "media"
     lossless_mode: str = "auto"
     media_preset: str = "high"
@@ -65,26 +65,26 @@ class DecompressRequest(BaseModel):
 
 def _sanitize_filename(name: str) -> str:
     clean = Path(unquote(name)).name.strip()
-    return clean or "archivo.bin"
+    return clean or "file.bin"
 
 
 def _resolve_source(source_type: str, path_str: Optional[str], token: Optional[str]) -> Path:
     if source_type == "token":
         if not token:
-            raise HTTPException(status_code=400, detail="Falta el token del archivo subido.")
+            raise HTTPException(status_code=400, detail="Missing uploaded file token.")
         with _LOCK:
             p = _UPLOADS.get(token)
         if not p or not p.exists():
-            raise HTTPException(status_code=404, detail="Archivo subido no encontrado o expirado.")
+            raise HTTPException(status_code=404, detail="Uploaded file not found or expired.")
         return p
     if source_type == "path":
         if not path_str:
-            raise HTTPException(status_code=400, detail="Falta la ruta del archivo o carpeta.")
+            raise HTTPException(status_code=400, detail="Missing file or folder path.")
         p = Path(path_str).expanduser().resolve()
         if not p.exists():
-            raise HTTPException(status_code=404, detail=f"No existe la ruta: {p}")
+            raise HTTPException(status_code=404, detail=f"Path does not exist: {p}")
         return p
-    raise HTTPException(status_code=400, detail=f"source_type inválido: {source_type}")
+    raise HTTPException(status_code=400, detail=f"Invalid source_type: {source_type}")
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -104,14 +104,14 @@ def capabilities() -> Dict[str, Any]:
 
 @app.get("/api/pick")
 def pick_dialog(kind: str = Query("file", pattern="^(file|folder)$")) -> Dict[str, Any]:
-    """Abre el selector nativo de Finder en macOS para elegir archivo o carpeta."""
+    """Opens the native macOS Finder dialog to select a file or folder."""
     if sys.platform != "darwin":
-        raise HTTPException(status_code=501, detail="Selector nativo solo disponible en macOS.")
+        raise HTTPException(status_code=501, detail="Native picker is only available on macOS.")
 
     script = (
-        'POSIX path of (choose folder with prompt "Selecciona una carpeta para comprimir")'
+        'POSIX path of (choose folder with prompt "Select a folder to compress")'
         if kind == "folder"
-        else 'POSIX path of (choose file with prompt "Selecciona un archivo para LocalPress")'
+        else 'POSIX path of (choose file with prompt "Select a file for LocalPress")'
     )
     proc = subprocess.run(["osascript", "-e", script], capture_output=True, text=True, check=False)
     if proc.returncode != 0:
@@ -135,7 +135,7 @@ def analyze_from_path(req: AnalyzePathRequest) -> Dict[str, Any]:
 
 @app.post("/api/analyze/upload")
 async def analyze_from_upload(request: Request) -> Dict[str, Any]:
-    raw_name = request.headers.get("X-Filename", "archivo.bin")
+    raw_name = request.headers.get("X-Filename", "file.bin")
     filename = _sanitize_filename(raw_name)
     token = uuid.uuid4().hex
     upload_dir = WORK_ROOT / "uploads" / token
@@ -163,13 +163,13 @@ def start_compress(req: CompressRequest) -> Dict[str, Any]:
 
     if req.source_type == "bundle":
         if not req.tokens:
-            raise HTTPException(status_code=400, detail="Falta la lista de archivos para el paquete sólido.")
+            raise HTTPException(status_code=400, detail="Missing file tokens for solid bundle.")
         bundle_paths = []
         with _LOCK:
             for tok in req.tokens:
                 p = _UPLOADS.get(tok)
                 if not p or not p.exists():
-                    raise HTTPException(status_code=404, detail=f"Archivo subido no encontrado: {tok}")
+                    raise HTTPException(status_code=404, detail=f"Uploaded file not found: {tok}")
                 bundle_paths.append(p)
     else:
         src = _resolve_source(req.source_type, req.path, req.token)
@@ -184,7 +184,7 @@ def start_compress(req: CompressRequest) -> Dict[str, Any]:
             "kind": "compress",
             "status": "queued",
             "progress": 0.0,
-            "message": "En cola...",
+            "message": "Queued...",
             "result": None,
             "error": None,
             "download_path": None,
@@ -202,7 +202,7 @@ def start_compress(req: CompressRequest) -> Dict[str, Any]:
             _JOBS[job_id]["status"] = "running"
         try:
             if req.source_type == "bundle" and bundle_paths is not None:
-                safe_bundle = _sanitize_filename(req.bundle_name).removesuffix(".lpress") or "paquete_localpress"
+                safe_bundle = _sanitize_filename(req.bundle_name).removesuffix(".lpress") or "localpress_bundle"
                 out_lpress = job_dir / f"{safe_bundle}.lpress"
                 res_b = compress_bundle_lossless(
                     bundle_paths,
@@ -254,7 +254,7 @@ def start_compress(req: CompressRequest) -> Dict[str, Any]:
                     {
                         "status": "done",
                         "progress": 100.0,
-                        "message": "Completado",
+                        "message": "Completed",
                         "result": res_dict,
                         "download_path": str(dl_path),
                         "download_name": dl_path.name,
@@ -287,7 +287,7 @@ def start_decompress(req: DecompressRequest) -> Dict[str, Any]:
             "kind": "decompress",
             "status": "queued",
             "progress": 0.0,
-            "message": "En cola...",
+            "message": "Queued...",
             "result": None,
             "error": None,
             "download_path": None,
@@ -327,7 +327,7 @@ def start_decompress(req: DecompressRequest) -> Dict[str, Any]:
                     {
                         "status": "done",
                         "progress": 100.0,
-                        "message": "Descomprimido y verificado con SHA-256.",
+                        "message": "Decompressed and verified with SHA-256.",
                         "result": res.to_dict(),
                         "download_path": str(dl_path),
                         "download_name": dl_name,
@@ -352,7 +352,7 @@ def get_job(job_id: str) -> Dict[str, Any]:
     with _LOCK:
         job = _JOBS.get(job_id)
         if not job:
-            raise HTTPException(status_code=404, detail="Trabajo no encontrado.")
+            raise HTTPException(status_code=404, detail="Job not found.")
         return {
             "job_id": job["job_id"],
             "kind": job["kind"],
@@ -371,10 +371,10 @@ def download_job(job_id: str) -> FileResponse:
     with _LOCK:
         job = _JOBS.get(job_id)
         if not job or job["status"] != "done" or not job["download_path"]:
-            raise HTTPException(status_code=404, detail="Archivo de salida no disponible.")
+            raise HTTPException(status_code=404, detail="Output file not available.")
         dl_path = Path(job["download_path"])
         dl_name = job["download_name"] or dl_path.name
 
     if not dl_path.is_file():
-        raise HTTPException(status_code=404, detail="El archivo de salida ya no existe en disco.")
+        raise HTTPException(status_code=404, detail="Output file no longer exists on disk.")
     return FileResponse(path=str(dl_path), filename=dl_name, media_type="application/octet-stream")

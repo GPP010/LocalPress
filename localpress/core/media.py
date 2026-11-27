@@ -1,4 +1,4 @@
-"""Compresión inteligente y extrema por formato (imágenes, vídeo, audio y contenedores Office/ZIP)."""
+"""Smart format-aware extreme compression for images, video, audio, PDFs, and Office/ZIP containers."""
 
 from __future__ import annotations
 
@@ -68,7 +68,7 @@ def _finalize_result(
 
 
 def _compress_image_bytes_for_office(raw_bytes: bytes, ext: str, preset: str) -> bytes:
-    """Recompresión segura de imágenes incrustadas manteniendo el mismo formato."""
+    """Safely recompress embedded Office images while keeping the same format."""
     try:
         from PIL import Image, ImageOps
     except ImportError:
@@ -115,13 +115,13 @@ def _compress_image(
     try:
         from PIL import Image, ImageOps, features as pil_features
     except ImportError as exc:
-        raise RuntimeError("Se necesita Pillow para comprimir imágenes.") from exc
+        raise RuntimeError("Pillow is required to compress images.") from exc
 
     has_avif = bool(pil_features.check("avif"))
     ext = src.suffix.lower()
     target_fmt = output_format.lower()
 
-    # En modo auto + high/extreme con AVIF disponible, competimos AVIF vs WebP y elegimos el más pequeño
+    # In auto + high/extreme with AVIF available, race AVIF vs WebP and pick the smaller output
     race_avif_webp = (
         target_fmt == "auto"
         and output_path is None
@@ -130,7 +130,7 @@ def _compress_image(
     )
 
     if race_avif_webp:
-        _emit(progress_cb, f"Compitiendo AVIF vs WebP ({preset})...", 35.0)
+        _emit(progress_cb, f"Racing AVIF vs WebP ({preset})...", 35.0)
         with tempfile.TemporaryDirectory(prefix="localpress_img_race_") as tmp_dir:
             tmp_p = Path(tmp_dir)
             avif_cand = tmp_p / "cand.avif"
@@ -157,7 +157,7 @@ def _compress_image(
                 shutil.copyfile(webp_cand, out_path)
                 codec = f"pillow-webp-q{webp_q}"
 
-        _emit(progress_cb, f"Imagen comprimida ({codec}).", 100.0)
+        _emit(progress_cb, f"Image compressed ({codec}).", 100.0)
         return _finalize_result(src=src, out_path=out_path, category="image", preset=preset, codec_used=codec, t0=t0)
 
     if target_fmt == "auto":
@@ -171,7 +171,7 @@ def _compress_image(
             target_fmt = "webp"
 
     if target_fmt == "avif" and not has_avif:
-        raise RuntimeError("Esta instalación de Pillow no incluye soporte AVIF.")
+        raise RuntimeError("This Pillow installation does not include AVIF support.")
 
     if output_path is None:
         out_ext = ".jpg" if target_fmt == "jpg" else f".{target_fmt}"
@@ -180,9 +180,9 @@ def _compress_image(
         out_path = output_path.expanduser().resolve()
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    _emit(progress_cb, f"Optimizando imagen ({target_fmt.upper()}, {preset})...", 30.0)
+    _emit(progress_cb, f"Optimizing image ({target_fmt.upper()}, {preset})...", 30.0)
 
-    # Ruta sin pérdida JPEG usando jpegtran
+    # Lossless JPEG optimization using jpegtran
     jpegtran_bin = find_binary("jpegtran")
     if preset == "lossless_opt" and target_fmt == "jpg" and ext in {".jpg", ".jpeg"} and jpegtran_bin:
         proc = subprocess.run(
@@ -191,12 +191,12 @@ def _compress_image(
             check=False,
         )
         if proc.returncode == 0 and out_path.exists():
-            _emit(progress_cb, "Imagen optimizada sin pérdida (jpegtran).", 100.0)
+            _emit(progress_cb, "Image losslessly optimized (jpegtran).", 100.0)
             return _finalize_result(
                 src=src, out_path=out_path, category="image", preset=preset, codec_used="jpegtran-lossless", t0=t0
             )
 
-    # Ruta cwebp nativa si destino es WebP
+    # Native cwebp path when targeting WebP
     cwebp_bin = find_binary("cwebp")
     if target_fmt == "webp" and cwebp_bin and ext in {".png", ".jpg", ".jpeg", ".webp", ".tiff", ".tif"}:
         with tempfile.TemporaryDirectory(prefix="localpress_img_") as tmp_dir:
@@ -217,12 +217,12 @@ def _compress_image(
 
             proc = subprocess.run(cmd, capture_output=True, check=False)
             if proc.returncode == 0 and out_path.exists():
-                _emit(progress_cb, "Imagen comprimida con WebP.", 100.0)
+                _emit(progress_cb, "Image compressed with WebP.", 100.0)
                 return _finalize_result(
                     src=src, out_path=out_path, category="image", preset=preset, codec_used=codec, t0=t0
                 )
 
-    # Ruta Pillow universal (AVIF / WebP / JPEG / PNG)
+    # Universal Pillow path (AVIF / WebP / JPEG / PNG)
     with Image.open(src) as img:
         img = ImageOps.exif_transpose(img)
         if preset == "extreme" and max(img.size) > 1920:
@@ -254,7 +254,7 @@ def _compress_image(
                 img.save(out_path, format="PNG", optimize=True, compress_level=9)
                 codec = "pillow-png-opt"
 
-    _emit(progress_cb, "Imagen comprimida.", 100.0)
+    _emit(progress_cb, "Image compressed.", 100.0)
     return _finalize_result(src=src, out_path=out_path, category="image", preset=preset, codec_used=codec, t0=t0)
 
 
@@ -267,7 +267,7 @@ def _compress_video(
     t0 = time.perf_counter()
     ffmpeg_bin = find_binary("ffmpeg")
     if not ffmpeg_bin:
-        raise RuntimeError("Se necesita 'ffmpeg' para comprimir vídeos.")
+        raise RuntimeError("'ffmpeg' is required to compress video files.")
 
     if output_path is None:
         out_path = src.with_name(f"{src.stem}.compressed.mp4")
@@ -275,10 +275,9 @@ def _compress_video(
         out_path = output_path.expanduser().resolve()
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    _emit(progress_cb, f"Transcodificando vídeo ({preset})...", 20.0)
+    _emit(progress_cb, f"Transcoding video ({preset})...", 20.0)
 
     if preset == "lossless_opt":
-        # Remux limpio eliminando metadatos superfluos sin re-codificar
         cmd = [ffmpeg_bin, "-y", "-i", str(src), "-map_metadata", "-1", "-c", "copy", "-movflags", "+faststart", str(out_path)]
         codec = "remux-copy"
     elif preset == "balanced":
@@ -302,7 +301,6 @@ def _compress_video(
         ]
         codec = "hevc-x265-crf30-1080p"
     else:
-        # extreme: SVT-AV1 si está compilado en ffmpeg, sino x265 CRF 34
         cmd = [
             ffmpeg_bin, "-y", "-i", str(src),
             "-vf", "scale='min(1280,trunc(iw/2)*2)':-2",
@@ -315,7 +313,6 @@ def _compress_video(
 
     proc = subprocess.run(cmd, capture_output=True, check=False)
     if proc.returncode != 0 and preset == "extreme":
-        # Fallback seguro a libx265 si libsvtav1 no estuviera disponible
         cmd = [
             ffmpeg_bin, "-y", "-i", str(src),
             "-vf", "scale='min(1280,trunc(iw/2)*2)':-2",
@@ -329,9 +326,9 @@ def _compress_video(
 
     if proc.returncode != 0:
         err = proc.stderr.decode("utf-8", errors="replace")[-500:]
-        raise RuntimeError(f"Error en ffmpeg: {err}")
+        raise RuntimeError(f"ffmpeg error: {err}")
 
-    _emit(progress_cb, "Vídeo comprimido.", 100.0)
+    _emit(progress_cb, "Video compressed.", 100.0)
     return _finalize_result(src=src, out_path=out_path, category="video", preset=preset, codec_used=codec, t0=t0)
 
 
@@ -344,7 +341,7 @@ def _compress_audio(
     t0 = time.perf_counter()
     ffmpeg_bin = find_binary("ffmpeg")
     if not ffmpeg_bin:
-        raise RuntimeError("Se necesita 'ffmpeg' para comprimir audio.")
+        raise RuntimeError("'ffmpeg' is required to compress audio files.")
 
     if output_path is None:
         out_path = src.with_name(f"{src.stem}.compressed.opus")
@@ -353,14 +350,14 @@ def _compress_audio(
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     bitrate = "128k" if preset == "lossless_opt" else "96k" if preset == "balanced" else "64k" if preset == "high" else "32k"
-    _emit(progress_cb, f"Codificando audio Opus ({bitrate})...", 35.0)
+    _emit(progress_cb, f"Encoding Opus audio ({bitrate})...", 35.0)
     cmd = [ffmpeg_bin, "-y", "-i", str(src), "-vn", "-c:a", "libopus", "-b:a", bitrate, "-vbr", "on", str(out_path)]
     proc = subprocess.run(cmd, capture_output=True, check=False)
     if proc.returncode != 0:
         err = proc.stderr.decode("utf-8", errors="replace")[-500:]
-        raise RuntimeError(f"Error comprimiendo audio con ffmpeg: {err}")
+        raise RuntimeError(f"ffmpeg audio error: {err}")
 
-    _emit(progress_cb, "Audio comprimido.", 100.0)
+    _emit(progress_cb, "Audio compressed.", 100.0)
     return _finalize_result(src=src, out_path=out_path, category="audio", preset=preset, codec_used=f"opus-{bitrate}", t0=t0)
 
 
@@ -377,7 +374,7 @@ def _compress_office_zip(
         out_path = output_path.expanduser().resolve()
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    _emit(progress_cb, "Reempaquetando contenedor ZIP/Office (Deflate-9)...", 25.0)
+    _emit(progress_cb, "Repacking ZIP/Office container (Deflate-9)...", 25.0)
     recompressed_images = 0
 
     with zipfile.ZipFile(src, "r") as zin, zipfile.ZipFile(out_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zout:
@@ -397,16 +394,15 @@ def _compress_office_zip(
             new_info.compress_type = zipfile.ZIP_DEFLATED
             zout.writestr(new_info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
             if idx % 20 == 0:
-                _emit(progress_cb, f"Procesando entradas ({idx + 1}/{total})...", 25.0 + 70.0 * ((idx + 1) / total))
+                _emit(progress_cb, f"Processing entries ({idx + 1}/{total})...", 25.0 + 70.0 * ((idx + 1) / total))
 
-    # Si no redujo nada (p.ej. ZIP ya óptimo), copiamos original para no empeorar
     if out_path.stat().st_size >= src.stat().st_size:
         shutil.copyfile(src, out_path)
         codec = "zip-original-optimal"
     else:
         codec = f"zip-deflate9+imgopt({recompressed_images})" if recompressed_images else "zip-deflate9"
 
-    _emit(progress_cb, "Contenedor optimizado.", 100.0)
+    _emit(progress_cb, "Container optimized.", 100.0)
     return _finalize_result(src=src, out_path=out_path, category="office_zip", preset=preset, codec_used=codec, t0=t0)
 
 
@@ -420,8 +416,8 @@ def _compress_pdf(
     gs_bin = find_binary("gs")
     if not gs_bin:
         raise RuntimeError(
-            "Para optimizar PDF en formato nativo instala Ghostscript (`brew install ghostscript`), "
-            "o usa el modo Sin Pérdida (.lpress)."
+            "Install Ghostscript (`brew install ghostscript`) for native PDF optimization, "
+            "or use Lossless Mode (.lpress)."
         )
 
     if output_path is None:
@@ -437,7 +433,7 @@ def _compress_pdf(
         if preset == "high"
         else "/screen"
     )
-    _emit(progress_cb, f"Optimizando PDF con Ghostscript ({pdf_setting})...", 35.0)
+    _emit(progress_cb, f"Optimizing PDF with Ghostscript ({pdf_setting})...", 35.0)
     cmd = [
         gs_bin,
         "-sDEVICE=pdfwrite",
@@ -452,7 +448,7 @@ def _compress_pdf(
     proc = subprocess.run(cmd, capture_output=True, check=False)
     if proc.returncode != 0 or not out_path.exists():
         err = proc.stderr.decode("utf-8", errors="replace")[-500:]
-        raise RuntimeError(f"Error optimizando PDF con Ghostscript: {err}")
+        raise RuntimeError(f"Ghostscript PDF optimization error: {err}")
 
     if out_path.stat().st_size >= src.stat().st_size:
         shutil.copyfile(src, out_path)
@@ -460,7 +456,7 @@ def _compress_pdf(
     else:
         codec = f"ghostscript-{pdf_setting.lstrip('/')}"
 
-    _emit(progress_cb, "PDF optimizado.", 100.0)
+    _emit(progress_cb, "PDF optimized.", 100.0)
     return _finalize_result(src=src, out_path=out_path, category="pdf", preset=preset, codec_used=codec, t0=t0)
 
 
@@ -471,13 +467,13 @@ def compress_media_smart(
     output_format: str = "auto",
     progress_cb: ProgressCallback = None,
 ) -> MediaResult:
-    """Comprime archivos multimedia, PDFs o contenedores Office/ZIP manteniendo formatos estándar."""
+    """Compress media, PDF, or Office/ZIP files while keeping standard formats."""
     src = Path(input_path).expanduser().resolve()
     if not src.is_file():
-        raise FileNotFoundError(f"Se esperaba un archivo válido: {src}")
+        raise FileNotFoundError(f"Expected a valid file: {src}")
 
     if preset not in {"lossless_opt", "balanced", "high", "extreme"}:
-        raise ValueError(f"Preset inválido: {preset!r}")
+        raise ValueError(f"Invalid preset: {preset!r}")
 
     out_p = Path(output_path) if output_path is not None else None
     ext = src.suffix.lower()
@@ -494,5 +490,5 @@ def compress_media_smart(
         return _compress_pdf(src, out_p, preset, progress_cb)
 
     raise ValueError(
-        f"El formato '{ext or 'sin extensión'}' no es multimedia/Office/PDF. Usa el modo Sin Pérdida (.lpress)."
+        f"Format '{ext or 'no extension'}' is not media/Office/PDF. Use Lossless Mode (.lpress)."
     )

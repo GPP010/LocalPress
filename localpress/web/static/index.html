@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LocalPress — Compresión Extrema Universal</title>
+  <title>LocalPress — Universal Extreme Compression</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
@@ -13,30 +13,30 @@
         <div class="logo-mark">LP</div>
         <div>
           <h1>LocalPress</h1>
-          <p class="subtitle">Compresión local extrema sin pérdida (.lpress) y optimización multimedia</p>
+          <p class="subtitle">Local extreme lossless compression (.lpress) &amp; smart media optimization</p>
         </div>
       </div>
       <div class="caps-pills" id="capsPills">
-        <span class="pill">Cargando motores...</span>
+        <span class="pill">Loading engines...</span>
       </div>
     </header>
 
     <main class="main-grid">
       <section class="card input-card">
         <div class="mode-switch">
-          <button class="tab-btn active" data-action="compress">Comprimir</button>
-          <button class="tab-btn" data-action="decompress">Descomprimir (.lpress)</button>
+          <button class="tab-btn active" data-action="compress">Compress</button>
+          <button class="tab-btn" data-action="decompress">Decompress (.lpress)</button>
         </div>
 
         <div class="dropzone" id="dropzone">
           <input type="file" id="fileInput" multiple hidden />
           <div class="drop-icon">⇣</div>
-          <h2 id="dropTitle">Arrastra uno o varios archivos aquí</h2>
-          <p class="muted">Varios archivos se empaquetan juntos en un flujo sólido .lpress · O elige desde Finder</p>
+          <h2 id="dropTitle">Drop one or more files here</h2>
+          <p class="muted">Multiple files are bundled into a single solid .lpress · Or pick from Finder</p>
           <div class="picker-actions">
-            <button type="button" class="btn secondary" id="btnBrowserFile">Subir archivo(s)</button>
-            <button type="button" class="btn secondary" id="btnFinderFile">Elegir archivo (Finder)</button>
-            <button type="button" class="btn secondary" id="btnFinderFolder">Elegir carpeta (Finder)</button>
+            <button type="button" class="btn secondary" id="btnBrowserFile">Upload file(s)</button>
+            <button type="button" class="btn secondary" id="btnFinderFile">Choose file (Finder)</button>
+            <button type="button" class="btn secondary" id="btnFinderFolder">Choose folder (Finder)</button>
           </div>
         </div>
 
@@ -44,10 +44,10 @@
           <input
             type="text"
             id="pathInput"
-            placeholder="O pega una ruta local: /Users/.../mi_archivo_o_carpeta"
+            placeholder="Or paste a local path: /Users/.../file_or_folder"
             autocomplete="off"
           />
-          <button type="button" class="btn secondary" id="btnAnalyzePath">Analizar</button>
+          <button type="button" class="btn secondary" id="btnAnalyzePath">Analyze</button>
         </div>
 
         <div class="analysis-box hidden" id="analysisBox">
@@ -65,7 +65,7 @@
 
           <div class="entropy-row" id="entropyRow">
             <div class="entropy-labels">
-              <span>Entropía de Shannon: <strong id="anaEntropy">0.00</strong> / 8.00 bits/byte</span>
+              <span>Shannon Entropy: <strong id="anaEntropy">0.00</strong> / 8.00 bits/byte</span>
               <span id="anaCompLabel" class="highlight-text">-</span>
             </div>
             <div class="meter-track">
@@ -78,85 +78,85 @@
 
       <section class="card config-card">
         <div id="compressControls">
-          <h2>Estrategia de Compresión</h2>
+          <h2>Compression Strategy</h2>
           <div class="strategy-cards">
             <label class="strategy-option selected" id="optLosslessCard">
               <input type="radio" name="strategy" value="lossless" checked />
               <div>
-                <strong>Sin Pérdida Ultra (.lpress)</strong>
-                <p>100% reversible bit a bit con SHA-256. Compite LZMA2, Zstd-22, Brotli-11, Bzip2 y preprocesadores Delta/Transpose.</p>
+                <strong>Ultra Lossless (.lpress)</strong>
+                <p>100% bit-exact reversible with SHA-256. Races LZMA2, Zstd-22, Brotli-11, Bzip2, BCJ, and Delta/Transpose filters.</p>
               </div>
             </label>
             <label class="strategy-option" id="optMediaCard">
               <input type="radio" name="strategy" value="media" />
               <div>
-                <strong>Formato Extremo (Media / Office)</strong>
-                <p>Máxima reducción real para imágenes (WebP/JPEG/PNG), vídeos (x265/AV1), audio (Opus) y .docx/.pptx/.xlsx/.zip.</p>
+                <strong>Extreme Format (Media / Office / PDF)</strong>
+                <p>Maximum real-world reduction for images (AVIF/WebP/JPEG/PNG), video (x265/AV1), audio (Opus), and .docx/.pptx/.xlsx/.zip.</p>
               </div>
             </label>
           </div>
 
           <div class="subpanel" id="losslessPanel">
-            <label class="field-label" for="losslessMode">Motor sin pérdida</label>
+            <label class="field-label" for="losslessMode">Lossless Engine</label>
             <select id="losslessMode">
-              <option value="auto">Auto Máximo (Compite todos los motores + BCJ + Delta/Transpose)</option>
-              <option value="xz-extreme">XZ / LZMA2 Extremo (-9e)</option>
-              <option value="xz-dict">XZ Diccionario Grande (archivos grandes)</option>
-              <option value="xz-arm64">XZ + BCJ ARM64 (binarios Apple Silicon / ARM)</option>
-              <option value="xz-x86">XZ + BCJ x86 (binarios x86/x64)</option>
-              <option value="xz-delta4">XZ + Delta-4 Streaming (audio/RAW/binarios grandes)</option>
+              <option value="auto">Auto Max (Race all engines + BCJ + Delta/Transpose)</option>
+              <option value="xz-extreme">XZ / LZMA2 Extreme (-9e)</option>
+              <option value="xz-dict">XZ Large Dictionary (large files)</option>
+              <option value="xz-arm64">XZ + BCJ ARM64 (Apple Silicon / ARM binaries)</option>
+              <option value="xz-x86">XZ + BCJ x86 (x86/x64 binaries)</option>
+              <option value="xz-delta4">XZ + Delta-4 Streaming (audio/RAW/large binaries)</option>
               <option value="zstd-ultra">Zstandard Ultra (-22)</option>
-              <option value="brotli-max">Brotli Máximo (ideal texto / web / JSON)</option>
-              <option value="bzip2-max">Bzip2 Máximo (-9)</option>
-              <option value="fast">Rápido (Zstd -3)</option>
+              <option value="brotli-max">Brotli Max (ideal for text / web / JSON)</option>
+              <option value="bzip2-max">Bzip2 Max (-9)</option>
+              <option value="fast">Fast (Zstd -3)</option>
             </select>
           </div>
 
           <div class="subpanel hidden" id="mediaPanel">
             <div class="two-cols">
               <div>
-                <label class="field-label" for="mediaPreset">Nivel de reducción</label>
+                <label class="field-label" for="mediaPreset">Compression Level</label>
                 <select id="mediaPreset">
-                  <option value="lossless_opt">Optimización sin pérdida</option>
-                  <option value="balanced">Equilibrado (alta calidad)</option>
-                  <option value="high" selected>Alto (recomendado, gran ahorro)</option>
-                  <option value="extreme">Extremo (máxima compresión)</option>
+                  <option value="lossless_opt">Lossless Optimization</option>
+                  <option value="balanced">Balanced (high quality)</option>
+                  <option value="high" selected>High (recommended, big savings)</option>
+                  <option value="extreme">Extreme (maximum reduction)</option>
                 </select>
               </div>
               <div>
-                <label class="field-label" for="mediaFormat">Formato de imagen</label>
+                <label class="field-label" for="mediaFormat">Image Format</label>
                 <select id="mediaFormat">
-                  <option value="auto">Automático (mejor entre AVIF y WebP)</option>
-                  <option value="avif">Forzar AVIF (máxima reducción)</option>
-                  <option value="webp">Forzar WebP</option>
-                  <option value="keep">Mantener extensión original</option>
-                  <option value="jpg">Forzar JPEG</option>
-                  <option value="png">Forzar PNG</option>
+                  <option value="auto">Auto (best of AVIF vs WebP)</option>
+                  <option value="avif">Force AVIF (smallest size)</option>
+                  <option value="webp">Force WebP</option>
+                  <option value="keep">Keep original extension</option>
+                  <option value="jpg">Force JPEG</option>
+                  <option value="png">Force PNG</option>
                 </select>
               </div>
             </div>
           </div>
 
           <button type="button" class="btn primary full-width" id="btnStartCompress" disabled>
-            Comprimir al Máximo
+            Compress to Maximum
           </button>
         </div>
 
         <div id="decompressControls" class="hidden">
-          <h2>Descomprimir Archivo .lpress</h2>
+          <h2>Decompress .lpress Archive</h2>
           <p class="muted">
-            Restaura cualquier archivo o carpeta desde un contenedor <code>.lpress</code> verificando
-            automáticamente su huella criptográfica SHA-256 bit a bit.
+            Restore any file or folder from a <code>.lpress</code> container with automatic
+            bit-for-bit SHA-256 verification.
           </p>
           <div class="lpress-preview hidden" id="lpressPreview"></div>
           <button type="button" class="btn primary full-width" id="btnStartDecompress" disabled>
-            Descomprimir y Verificar SHA-256
+            Decompress &amp; Verify SHA-256
           </button>
         </div>
 
         <div class="progress-area hidden" id="progressArea">
           <div class="progress-header">
-            <span id="progressMsg">Procesando...</span>
+            <span id="progressMsg">Processing...</span>
             <strong id="progressPct">0%</strong>
           </div>
           <div class="meter-track">
@@ -170,47 +170,47 @@
       <section class="card results-card hidden" id="resultsCard">
         <div class="results-top">
           <div>
-            <span class="badge success" id="resBadge">COMPLETADO</span>
-            <h2 id="resHeadline">Ahorro total</h2>
+            <span class="badge success" id="resBadge">COMPLETED</span>
+            <h2 id="resHeadline">Total savings</h2>
             <p class="mono small muted" id="resOutputPath">-</p>
           </div>
-          <a class="btn primary" id="btnDownload" href="#" download>Descargar archivo</a>
+          <a class="btn primary" id="btnDownload" href="#" download>Download file</a>
         </div>
 
         <div class="stats-grid">
           <div class="stat-box">
-            <span class="muted small">Tamaño Original</span>
+            <span class="muted small">Original Size</span>
             <strong id="statOrig">-</strong>
           </div>
           <div class="stat-box">
-            <span class="muted small">Tamaño Final</span>
+            <span class="muted small">Final Size</span>
             <strong id="statFinal">-</strong>
           </div>
           <div class="stat-box accent-box">
-            <span class="muted small">Reducción</span>
+            <span class="muted small">Reduction</span>
             <strong id="statSaved">-</strong>
           </div>
           <div class="stat-box">
-            <span class="muted small">Ratio / Tiempo</span>
+            <span class="muted small">Ratio / Time</span>
             <strong id="statRatio">-</strong>
           </div>
         </div>
 
         <div class="sha-bar hidden" id="shaBar">
-          <span>SHA-256 verificado:</span>
+          <span>Verified SHA-256:</span>
           <code id="resSha">-</code>
         </div>
 
         <div class="race-section hidden" id="raceSection">
-          <h3>Comparativa de Motores Evaluados</h3>
+          <h3>Evaluated Engines Comparison</h3>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Estrategia</th>
-                  <th>Tamaño</th>
-                  <th>Ahorro</th>
-                  <th>Tiempo</th>
+                  <th>Strategy</th>
+                  <th>Size</th>
+                  <th>Saved</th>
+                  <th>Time</th>
                 </tr>
               </thead>
               <tbody id="raceBody"></tbody>
@@ -222,19 +222,19 @@
       <section class="card results-card hidden" id="historyCard">
         <div class="results-top">
           <div>
-            <h2>Historial de esta sesión</h2>
-            <p class="muted small" id="historySummary">0 archivos procesados</p>
+            <h2>Session History</h2>
+            <p class="muted small" id="historySummary">0 files processed</p>
           </div>
-          <span class="badge success" id="historyTotalSaved">0 B ahorrados</span>
+          <span class="badge success" id="historyTotalSaved">0 B saved</span>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Archivo</th>
-                <th>Modo / Motor</th>
+                <th>File</th>
+                <th>Mode / Engine</th>
                 <th>Original → Final</th>
-                <th>Ahorro</th>
+                <th>Saved</th>
               </tr>
             </thead>
             <tbody id="historyBody"></tbody>

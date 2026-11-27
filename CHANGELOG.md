@@ -1,19 +1,19 @@
 # Changelog
 
 ## [1.1.0] - 2026-11-27
-### Añadido
-- Soporte **AVIF** para imágenes con carrera automática **AVIF vs WebP** en modo `auto` (`high`/`extreme`).
-- Filtros nativos streaming **BCJ (`xz-arm64`, `xz-x86`)** para ejecutables/librerías y **`xz-delta4`** para grandes binarios/RAW.
-- Empaquetado sólido TAR **ordenado por extensión y tamaño** para mejorar la compresión en carpetas y paquetes multi-archivo.
-- Soporte multi-archivo en CLI (`--bundle`) y en la interfaz web (arrastrar múltiples archivos para crear un `.lpress` sólido).
-- Optimización de **PDF** mediante Ghostscript (`gs`) cuando está disponible.
-- Interfaz CLI enriquecida con tablas y paneles `rich` (con fallback automático sin dependencias).
-- Historial de sesión con contador acumulado de espacio ahorrado y atajo `Cmd/Ctrl + Enter` en la UI web.
-- Lanzador `./start.sh`, licencia MIT, CI de GitHub Actions y documentación completa.
+### Added
+- **AVIF** image compression with an automatic **AVIF vs WebP** race in `auto` mode (`high`/`extreme`).
+- Native streaming **BCJ (`xz-arm64`, `xz-x86`)** filters for executables/libraries and **`xz-delta4`** for large binary/RAW files.
+- **Extension- and size-sorted** solid TAR bundling to improve cross-file compression in folders and multi-file bundles.
+- Multi-file bundling in CLI (`--bundle`) and Web UI (drop multiple files to create a solid `.lpress` archive).
+- **PDF** optimization via Ghostscript (`gs`) when available.
+- Rich-formatted CLI tables and panels (with automatic stdlib fallback).
+- Session compression history with cumulative bytes saved and `Cmd/Ctrl + Enter` shortcut in the Web UI.
+- `./start.sh` launcher, MIT license, GitHub Actions CI workflow, and documentation.
 
 ## [1.0.0] - 2026-11-27
-### Inicial
-- Contenedor sin pérdida `.lpress` con verificación criptográfica SHA-256.
-- Competición multi-motor (`xz-extreme`, `xz-dict`, `zstd-ultra`, `brotli-max`, `bzip2-max`, `zlib-max`, `store`) + preprocesadores reversibles (`delta`, `transpose`).
-- Optimización por formato para imágenes, vídeo (`x265`/`SVT-AV1`), audio (`Opus`) y contenedores Office/ZIP.
-- Interfaz web local (FastAPI) con selector nativo de Finder y CLI completa.
+### Initial Release
+- Lossless `.lpress` container with SHA-256 integrity verification.
+- Multi-engine racer (`xz-extreme`, `xz-dict`, `zstd-ultra`, `brotli-max`, `bzip2-max`, `zlib-max`, `store`) + reversible preprocessors (`delta`, `transpose`).
+- Format-aware media optimization for images, video (`x265`/`SVT-AV1`), audio (`Opus`), and Office/ZIP containers.
+- Local FastAPI Web UI with native macOS Finder picker and full CLI.

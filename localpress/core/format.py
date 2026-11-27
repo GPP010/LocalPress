@@ -1,4 +1,4 @@
-"""Definición e inspección del formato contenedor sin pérdida .lpress."""
+"""Definition and inspection of the lossless .lpress container format."""
 
 from __future__ import annotations
 
@@ -18,11 +18,11 @@ CHUNK_SIZE = 1024 * 1024  # 1 MiB
 
 
 class InvalidArchiveError(ValueError):
-    """Error cuando el archivo no es un contenedor .lpress válido."""
+    """Raised when the file is not a valid .lpress container."""
 
 
 class CorruptedArchiveError(ValueError):
-    """Error cuando falla la verificación SHA-256 o el archivo está truncado."""
+    """Raised when SHA-256 verification fails or the archive is truncated."""
 
 
 @dataclass
@@ -56,7 +56,7 @@ class LPressHeader:
 
 
 def compute_sha256_file(path: Path) -> str:
-    """Calcula el SHA-256 de un archivo por bloques para no saturar la RAM."""
+    """Compute SHA-256 of a file in streaming chunks to keep memory usage bounded."""
     digest = hashlib.sha256()
     with path.open("rb") as f:
         while True:
@@ -91,7 +91,7 @@ def make_header(
 
 
 def write_lpress_from_file(output_path: Path, header: LPressHeader, payload_path: Path) -> None:
-    """Escribe un archivo .lpress completo leyendo el payload en streaming desde disco."""
+    """Write a complete .lpress file by streaming the compressed payload from disk."""
     header_bytes = json.dumps(header.to_dict(), ensure_ascii=False).encode("utf-8")
     with output_path.open("wb") as out_f:
         out_f.write(MAGIC)
@@ -106,34 +106,34 @@ def write_lpress_from_file(output_path: Path, header: LPressHeader, payload_path
 
 
 def read_lpress_header(f: BinaryIO) -> Tuple[LPressHeader, int]:
-    """Lee y valida la cabecera .lpress desde un flujo binario posicionado al inicio."""
+    """Read and validate the .lpress header from a binary stream positioned at offset 0."""
     magic = f.read(len(MAGIC))
     if magic != MAGIC:
-        raise InvalidArchiveError("El archivo no tiene la firma válida LPRESS01.")
+        raise InvalidArchiveError("File does not have a valid LPRESS01 signature.")
     raw_len = f.read(4)
     if len(raw_len) < 4:
-        raise InvalidArchiveError("Cabecera .lpress truncada.")
+        raise InvalidArchiveError("Truncated .lpress header.")
     (header_len,) = struct.unpack(">I", raw_len)
     if header_len <= 0 or header_len > 10 * 1024 * 1024:
-        raise InvalidArchiveError(f"Longitud de cabecera inválida: {header_len}")
+        raise InvalidArchiveError(f"Invalid header length: {header_len}")
     raw_header = f.read(header_len)
     if len(raw_header) < header_len:
-        raise InvalidArchiveError("Metadatos JSON .lpress truncados.")
+        raise InvalidArchiveError("Truncated .lpress JSON metadata.")
     try:
         parsed = json.loads(raw_header.decode("utf-8"))
         header = LPressHeader.from_dict(parsed)
     except Exception as exc:
-        raise InvalidArchiveError(f"Metadatos .lpress inválidos: {exc}") from exc
+        raise InvalidArchiveError(f"Invalid .lpress metadata: {exc}") from exc
 
     if header.version != FORMAT_VERSION:
-        raise InvalidArchiveError(f"Versión de formato no soportada: {header.version}")
+        raise InvalidArchiveError(f"Unsupported format version: {header.version}")
 
     payload_offset = len(MAGIC) + 4 + header_len
     return header, payload_offset
 
 
 def inspect_lpress(path: str | Path) -> Dict[str, Any]:
-    """Inspecciona los metadatos de un archivo .lpress sin descomprimirlo."""
+    """Inspect .lpress archive metadata without decompressing."""
     p = Path(path).expanduser().resolve()
     total_file_size = p.stat().st_size
     with p.open("rb") as f:
@@ -161,7 +161,7 @@ def inspect_lpress(path: str | Path) -> Dict[str, Any]:
 
 
 def create_tar_archive(source_dir: Path, tar_path: Path) -> None:
-    """Empaqueta una carpeta en TAR sólido ordenando archivos por extensión para maximizar compresión."""
+    """Pack a folder into a solid TAR archive sorted by extension to maximize compression."""
     root_name = source_dir.name
     dirs: List[Tuple[Path, str]] = [(source_dir, root_name)]
     files: List[Tuple[str, str, int, Path, str]] = []
@@ -184,7 +184,7 @@ def create_tar_archive(source_dir: Path, tar_path: Path) -> None:
                 size = 0
             files.append((fp.suffix.lower(), fp.name.lower(), size, fp, arc))
 
-    # Agrupar por extensión + tamaño agrupa contenido similar dentro de la ventana LZMA2/Zstd
+    # Grouping by extension + size places similar content inside the LZMA2/Zstd window
     files.sort(key=lambda item: (item[0], item[2], item[1], item[4]))
 
     with tarfile.open(tar_path, "w") as tar:
@@ -195,7 +195,7 @@ def create_tar_archive(source_dir: Path, tar_path: Path) -> None:
 
 
 def create_tar_from_paths(paths: List[Path], tar_path: Path, root_name: str = "localpress_bundle") -> int:
-    """Empaqueta múltiples archivos/carpetas en un TAR sólido ordenado por extensión. Devuelve tamaño total."""
+    """Pack multiple files/folders into an extension-sorted solid TAR archive. Returns total size."""
     entries: List[Tuple[str, int, Path, str]] = []
     dir_entries: List[Tuple[Path, str]] = []
     total_size = 0
@@ -228,7 +228,7 @@ def create_tar_from_paths(paths: List[Path], tar_path: Path, root_name: str = "l
 
 
 def safe_extract_tar(tar_path: Path, dest_dir: Path) -> Path:
-    """Extrae un TAR validando contra path traversal y enlaces maliciosos."""
+    """Extract a TAR archive while guarding against path traversal and escaping symlinks."""
     dest_resolved = dest_dir.resolve()
     dest_resolved.mkdir(parents=True, exist_ok=True)
 
@@ -237,17 +237,16 @@ def safe_extract_tar(tar_path: Path, dest_dir: Path) -> Path:
         for member in members:
             member_path = (dest_resolved / member.name).resolve()
             if not (member_path == dest_resolved or str(member_path).startswith(str(dest_resolved) + os.sep)):
-                raise InvalidArchiveError(f"Ruta insegura dentro del archivo TAR: {member.name}")
+                raise InvalidArchiveError(f"Unsafe path inside TAR archive: {member.name}")
             if member.issym() or member.islnk():
                 link_target = (member_path.parent / member.linkname).resolve()
                 if not (link_target == dest_resolved or str(link_target).startswith(str(dest_resolved) + os.sep)):
-                    raise InvalidArchiveError(f"Enlace simbólico fuera del destino: {member.name}")
+                    raise InvalidArchiveError(f"Symlink escapes destination directory: {member.name}")
         if hasattr(tarfile, "data_filter"):
             tar.extractall(path=dest_resolved, members=members, filter="data")
         else:
             tar.extractall(path=dest_resolved, members=members)
 
-        # Determina la carpeta raíz extraída si existe una única carpeta superior
         top_names = {Path(m.name).parts[0] for m in members if m.name and not m.name.startswith(".")}
         if len(top_names) == 1:
             candidate = dest_resolved / next(iter(top_names))

@@ -1,1 +1,1 @@
-"""Núcleo de compresión, análisis, preprocesadores y optimización de medios de LocalPress."""
+"""Core compression, analysis, preprocessors, and media optimization engine for LocalPress."""

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "localpress"
 version = "1.1.0"
-description = "Software local de compresión extrema universal: contenedor sin pérdida .lpress multi-motor y optimización multimedia (AVIF, WebP, HEVC, AV1, Opus, Office/PDF)"
+description = "Local universal extreme compression software: multi-engine lossless .lpress container and smart media optimization (AVIF, WebP, HEVC, AV1, Opus, Office/PDF)"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.9"

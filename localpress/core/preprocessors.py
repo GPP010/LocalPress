@@ -1,4 +1,4 @@
-"""Preprocesadores reversibles a nivel de byte para mejorar la compresión sin pérdida."""
+"""Reversible byte-level preprocessors to boost lossless compression ratios."""
 
 from __future__ import annotations
 
@@ -14,18 +14,18 @@ except ImportError:
 
 
 def _parse_spec(spec: str) -> Tuple[str, int]:
-    """Divide una especificación tipo 'delta:4' en (nombre, stride)."""
+    """Split a preprocessor specification like 'delta:4' into (name, stride)."""
     if ":" not in spec:
-        raise ValueError(f"Especificación de preprocesador inválida: {spec!r}")
+        raise ValueError(f"Invalid preprocessor specification: {spec!r}")
     name, raw_stride = spec.split(":", 1)
     stride = int(raw_stride)
     if stride < 1 or stride > 64:
-        raise ValueError(f"Stride fuera de rango [1, 64]: {stride}")
+        raise ValueError(f"Stride out of range [1, 64]: {stride}")
     return name, stride
 
 
 def delta_encode(data: bytes, stride: int = 1) -> bytes:
-    """Codificación diferencial reversible módulo 256 con paso `stride`."""
+    """Reversible modulo-256 differential encoding with step `stride`."""
     n = len(data)
     if n <= stride:
         return data
@@ -43,7 +43,7 @@ def delta_encode(data: bytes, stride: int = 1) -> bytes:
 
 
 def delta_decode(data: bytes, stride: int = 1) -> bytes:
-    """Inversa exacta de `delta_encode`."""
+    """Exact inverse of `delta_encode`."""
     n = len(data)
     if n <= stride:
         return data
@@ -63,7 +63,7 @@ def delta_decode(data: bytes, stride: int = 1) -> bytes:
 
 
 def transpose_encode(data: bytes, stride: int = 4) -> bytes:
-    """Agrupa bytes de la misma posición dentro de cada bloque de `stride` bytes."""
+    """Group bytes at the same lane offset within each `stride`-byte block."""
     if stride <= 1:
         return data
     n = len(data)
@@ -89,7 +89,7 @@ def transpose_encode(data: bytes, stride: int = 4) -> bytes:
 
 
 def transpose_decode(data: bytes, stride: int = 4) -> bytes:
-    """Inversa exacta de `transpose_encode`."""
+    """Exact inverse of `transpose_encode`."""
     if stride <= 1:
         return data
     n = len(data)
@@ -115,7 +115,7 @@ def transpose_decode(data: bytes, stride: int = 4) -> bytes:
 
 
 def apply_pipeline(data: bytes, pipeline: Iterable[str]) -> bytes:
-    """Aplica una secuencia de preprocesadores en orden directo."""
+    """Apply a sequence of preprocessors in forward order."""
     buf = data
     for spec in pipeline:
         name, stride = _parse_spec(spec)
@@ -124,12 +124,12 @@ def apply_pipeline(data: bytes, pipeline: Iterable[str]) -> bytes:
         elif name == "transpose":
             buf = transpose_encode(buf, stride)
         else:
-            raise ValueError(f"Preprocesador desconocido: {name!r}")
+            raise ValueError(f"Unknown preprocessor: {name!r}")
     return buf
 
 
 def invert_pipeline(data: bytes, pipeline: Iterable[str]) -> bytes:
-    """Revierte una secuencia de preprocesadores exactamente en orden inverso."""
+    """Revert a sequence of preprocessors in exact reverse order."""
     buf = data
     steps: List[str] = list(pipeline)
     for spec in reversed(steps):
@@ -139,5 +139,5 @@ def invert_pipeline(data: bytes, pipeline: Iterable[str]) -> bytes:
         elif name == "transpose":
             buf = transpose_decode(buf, stride)
         else:
-            raise ValueError(f"Preprocesador desconocido: {name!r}")
+            raise ValueError(f"Unknown preprocessor: {name!r}")
     return buf

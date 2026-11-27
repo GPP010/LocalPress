@@ -1,1 +1,1 @@
-"""Interfaz web local de LocalPress (FastAPI + UI moderna)."""
+"""LocalPress local web interface (FastAPI + modern UI)."""

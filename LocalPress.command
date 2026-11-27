@@ -9,5 +9,5 @@ else
   PY="$(command -v python3)"
 fi
 
-echo "Iniciando LocalPress con $PY..."
+echo "Starting LocalPress with $PY..."
 exec "$PY" -m localpress ui

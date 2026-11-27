@@ -12,19 +12,19 @@ dist/
 .coverage
 htmlcov/
 
-# Entornos virtuales
+# Virtual environments
 .venv/
 venv/
 env/
 
-# macOS / editores
+# macOS / editors
 .DS_Store
 .AppleDouble
 .LSOverride
 .vscode/
 .idea/
 
-# Archivos temporales y salidas de prueba
+# Temporary files and test outputs
 *.lpress
 *.compressed.*
 *.tmp

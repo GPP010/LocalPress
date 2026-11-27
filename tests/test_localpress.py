@@ -1,4 +1,4 @@
-"""Pruebas completas para LocalPress (preprocesadores, motores .lpress, media, CLI y API web)."""
+"""Comprehensive test suite for LocalPress (preprocessors, .lpress engines, media, CLI, and Web API)."""
 
 from __future__ import annotations
 
@@ -59,14 +59,14 @@ def test_preprocessors_exact_roundtrip(pipeline, payload):
 
 
 def test_structured_numeric_compression_gain(tmp_path):
-    # Secuencia de enteros de 32 bits incrementales: ideal para transpose:4 + delta:1
+    # Incremental 32-bit integer stream: ideal for transpose:4 + delta:1
     data = b"".join((i * 7).to_bytes(4, "little") for i in range(25000))
     src = tmp_path / "structured.bin"
     src.write_bytes(data)
 
     out = tmp_path / "structured.bin.lpress"
     res = compress_lossless(src, output_path=out, mode="auto")
-    assert res.compressed_size < len(data) * 0.05  # >95% de reducción
+    assert res.compressed_size < len(data) * 0.05  # >95% reduction
 
     restored_dir = tmp_path / "out"
     dec = decompress_lossless(out, output_dir=restored_dir)
@@ -91,7 +91,7 @@ def test_structured_numeric_compression_gain(tmp_path):
     ],
 )
 def test_all_engines_roundtrip(tmp_path, mode):
-    text = ("LocalPress compresión extrema 1234567890 ABCDEFG!\n" * 600).encode("utf-8")
+    text = ("LocalPress extreme compression 1234567890 ABCDEFG!\n" * 600).encode("utf-8")
     src = tmp_path / "sample.txt"
     src.write_bytes(text)
 
@@ -113,7 +113,7 @@ def test_all_engines_roundtrip(tmp_path, mode):
 
 def test_corrupted_archive_detected(tmp_path):
     src = tmp_path / "data.txt"
-    src.write_bytes(b"Contenido importante " * 200)
+    src.write_bytes(b"Important payload content " * 200)
     arc = tmp_path / "data.txt.lpress"
     compress_lossless(src, output_path=arc, mode="zlib-max")
 
@@ -126,13 +126,13 @@ def test_corrupted_archive_detected(tmp_path):
 
 
 def test_directory_solid_roundtrip(tmp_path):
-    folder = tmp_path / "proyecto"
+    folder = tmp_path / "project"
     (folder / "sub" / "nested").mkdir(parents=True)
-    (folder / "a.json").write_text('{"hola": "mundo"}\n' * 300, encoding="utf-8")
-    (folder / "sub" / "b.txt").write_text("línea repetida\n" * 500, encoding="utf-8")
+    (folder / "a.json").write_text('{"hello": "world"}\n' * 300, encoding="utf-8")
+    (folder / "sub" / "b.txt").write_text("repeated line\n" * 500, encoding="utf-8")
     (folder / "sub" / "nested" / "c.bin").write_bytes(b"\x00\x01\x02\x03" * 1000)
 
-    arc = tmp_path / "proyecto.lpress"
+    arc = tmp_path / "project.lpress"
     res = compress_lossless(folder, output_path=arc, mode="auto")
     assert res.is_dir is True
     assert res.compressed_size < res.original_size * 0.1
@@ -150,7 +150,7 @@ def test_directory_solid_roundtrip(tmp_path):
 def test_image_and_office_media_compression(tmp_path):
     import numpy as np
 
-    # Imagen tipo fotografía real (gradiente suave + ruido natural de sensor)
+    # Realistic photo-like image (smooth gradient + natural sensor noise)
     rng = np.random.default_rng(42)
     yy, xx = np.mgrid[0:600, 0:800]
     base = np.stack(
@@ -165,7 +165,7 @@ def test_image_and_office_media_compression(tmp_path):
     pixels = np.clip(base + noise, 0, 255).astype(np.uint8)
     img = Image.fromarray(pixels, mode="RGB")
 
-    png_path = tmp_path / "foto.png"
+    png_path = tmp_path / "photo.png"
     img.save(png_path, format="PNG", compress_level=1)
 
     res_webp = compress_media_smart(png_path, preset="extreme", output_format="webp")
@@ -185,8 +185,8 @@ def test_image_and_office_media_compression(tmp_path):
     assert Path(res_png.output_path).suffix == ".png"
     assert res_png.compressed_size < res_png.original_size
 
-    # Contenedor DOCX simulado con imagen PNG almacenada sin compresión (ZIP_STORED)
-    docx_path = tmp_path / "presentacion.docx"
+    # Simulated DOCX container with uncompressed PNG (ZIP_STORED)
+    docx_path = tmp_path / "deck.docx"
     with zipfile.ZipFile(docx_path, "w", compression=zipfile.ZIP_STORED) as zf:
         zf.writestr("[Content_Types].xml", "<Types>" + "x" * 2000 + "</Types>")
         zf.writestr("word/media/image1.png", png_path.read_bytes())
@@ -200,7 +200,7 @@ def test_image_and_office_media_compression(tmp_path):
 def test_ffmpeg_audio_and_video(tmp_path):
     ffmpeg_bin = find_binary("ffmpeg")
     if not ffmpeg_bin:
-        pytest.skip("ffmpeg no disponible")
+        pytest.skip("ffmpeg not available")
 
     wav_path = tmp_path / "tone.wav"
     subprocess.run(
@@ -228,7 +228,7 @@ def test_ffmpeg_audio_and_video(tmp_path):
 
 def test_cli_and_web_api(tmp_path):
     sample = tmp_path / "logs.csv"
-    sample.write_text("id,evento,estado\n" + "42,login,ok\n" * 1500, encoding="utf-8")
+    sample.write_text("id,event,status\n" + "42,login,ok\n" * 1500, encoding="utf-8")
 
     # Analyzer & Benchmark
     rep = analyze_path(sample)
@@ -279,30 +279,30 @@ def test_cli_and_web_api(tmp_path):
     assert dl.content.startswith(b"LPRESS01")
 
     # Test solid multi-file bundle via core + Web API + CLI
-    f1 = tmp_path / "uno.txt"
-    f2 = tmp_path / "dos.txt"
-    f1.write_text("bloque compartido 12345\n" * 400, encoding="utf-8")
-    f2.write_text("bloque compartido 12345\n" * 400, encoding="utf-8")
+    f1 = tmp_path / "one.txt"
+    f2 = tmp_path / "two.txt"
+    f1.write_text("shared block 12345\n" * 400, encoding="utf-8")
+    f2.write_text("shared block 12345\n" * 400, encoding="utf-8")
 
-    bundle_arc = tmp_path / "lote.lpress"
-    b_res = compress_bundle_lossless([f1, f2], output_path=bundle_arc, bundle_name="mi_lote")
+    bundle_arc = tmp_path / "bundle.lpress"
+    b_res = compress_bundle_lossless([f1, f2], output_path=bundle_arc, bundle_name="my_bundle")
     assert b_res.compressed_size < (f1.stat().st_size + f2.stat().st_size) * 0.08
     b_dec = decompress_lossless(bundle_arc, output_dir=tmp_path / "bundle_out")
     assert b_dec.verified is True
-    assert (Path(b_dec.output_path) / "uno.txt").read_bytes() == f1.read_bytes()
-    assert (Path(b_dec.output_path) / "dos.txt").read_bytes() == f2.read_bytes()
+    assert (Path(b_dec.output_path) / "one.txt").read_bytes() == f1.read_bytes()
+    assert (Path(b_dec.output_path) / "two.txt").read_bytes() == f2.read_bytes()
 
     # CLI --bundle
-    cli_bundle = tmp_path / "cli_lote.lpress"
+    cli_bundle = tmp_path / "cli_bundle.lpress"
     assert cli_main(["compress", str(f1), str(f2), "--bundle", "-o", str(cli_bundle)]) == 0
     assert cli_bundle.is_file()
 
     # Web API bundle endpoint
-    u1 = client.post("/api/analyze/upload", headers={"X-Filename": "uno.txt"}, content=f1.read_bytes()).json()["token"]
-    u2 = client.post("/api/analyze/upload", headers={"X-Filename": "dos.txt"}, content=f2.read_bytes()).json()["token"]
+    u1 = client.post("/api/analyze/upload", headers={"X-Filename": "one.txt"}, content=f1.read_bytes()).json()["token"]
+    u2 = client.post("/api/analyze/upload", headers={"X-Filename": "two.txt"}, content=f2.read_bytes()).json()["token"]
     b_job = client.post(
         "/api/compress",
-        json={"source_type": "bundle", "tokens": [u1, u2], "bundle_name": "web_lote"},
+        json={"source_type": "bundle", "tokens": [u1, u2], "bundle_name": "web_bundle"},
     ).json()["job_id"]
     for _ in range(60):
         st = client.get(f"/api/jobs/{b_job}").json()

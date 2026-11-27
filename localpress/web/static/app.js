@@ -3,7 +3,7 @@ const state = {
   sourceType: null, // "token" | "path" | "bundle"
   token: null,
   tokens: [],
-  bundleName: "paquete_localpress",
+  bundleName: "localpress_bundle",
   path: null,
   analysis: null,
   pollTimer: null,
@@ -54,7 +54,7 @@ async function loadCapabilities() {
       .map(([k, label]) => `<span class="pill ${caps[k] ? "ok" : ""}">${label} ${caps[k] ? "✓" : "✕"}</span>`)
       .join("");
   } catch {
-    $("capsPills").innerHTML = `<span class="pill">LocalPress listo</span>`;
+    $("capsPills").innerHTML = `<span class="pill">LocalPress ready</span>`;
   }
 }
 
@@ -66,7 +66,7 @@ function setAction(action) {
   $("compressControls").classList.toggle("hidden", action !== "compress");
   $("decompressControls").classList.toggle("hidden", action !== "decompress");
   $("dropTitle").textContent =
-    action === "compress" ? "Arrastra uno o varios archivos aquí" : "Arrastra un archivo .lpress aquí";
+    action === "compress" ? "Drop one or more files here" : "Drop a .lpress file here";
   updateButtons();
 }
 
@@ -85,10 +85,10 @@ function renderAnalysis(analysis) {
     state.sourceType === "path"
       ? analysis.path
       : state.sourceType === "bundle"
-      ? "Paquete sólido en memoria de sesión"
-      : "Archivo cargado en sesión";
+      ? "Solid bundle in session memory"
+      : "Uploaded file in session";
   $("anaSize").textContent = humanBytes(analysis.size_bytes);
-  $("anaItems").textContent = `${analysis.item_count} elemento(s)`;
+  $("anaItems").textContent = `${analysis.item_count} item(s)`;
 
   const showEntropy = !analysis.is_dir;
   $("entropyRow").classList.toggle("hidden", !showEntropy);
@@ -104,9 +104,9 @@ function renderAnalysis(analysis) {
     const info = analysis.lpress_info;
     $("lpressPreview").classList.remove("hidden");
     $("lpressPreview").innerHTML = `
-      <strong>Contenido:</strong> ${info.name} (${info.is_dir ? "Carpeta" : "Archivo"})<br>
-      <strong>Motor usado:</strong> ${info.engine} ${info.preprocessors?.length ? "+ " + info.preprocessors.join("+") : ""}<br>
-      <strong>Original:</strong> ${humanBytes(info.original_size)} → <strong>Archivo:</strong> ${humanBytes(info.archive_size)} (Ahorro ${info.saved_percent}%)
+      <strong>Contents:</strong> ${info.name} (${info.is_dir ? "Folder" : "File"})<br>
+      <strong>Engine:</strong> ${info.engine} ${info.preprocessors?.length ? "+ " + info.preprocessors.join("+") : ""}<br>
+      <strong>Original:</strong> ${humanBytes(info.original_size)} → <strong>Archive:</strong> ${humanBytes(info.archive_size)} (Saved ${info.saved_percent}%)
     `;
   } else {
     $("lpressPreview").classList.add("hidden");
@@ -139,7 +139,7 @@ async function uploadFilesAndAnalyze(fileList) {
   try {
     if (files.length === 1) {
       const file = files[0];
-      $("progressMsg").textContent = `Cargando ${file.name}...`;
+      $("progressMsg").textContent = `Uploading ${file.name}...`;
       $("progressPct").textContent = "20%";
       $("progressBar").style.width = "20%";
 
@@ -149,7 +149,7 @@ async function uploadFilesAndAnalyze(fileList) {
         body: file,
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Error al subir el archivo");
+      if (!res.ok) throw new Error(data.detail || "Failed to upload file");
       state.sourceType = "token";
       state.token = data.token;
       state.tokens = [];
@@ -159,13 +159,13 @@ async function uploadFilesAndAnalyze(fileList) {
       return;
     }
 
-    // Múltiples archivos -> paquete sólido .lpress
+    // Multiple files -> solid .lpress bundle
     const tokens = [];
     let totalSize = 0;
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
       const pct = Math.round(((i + 1) / files.length) * 90);
-      $("progressMsg").textContent = `Subiendo (${i + 1}/${files.length}): ${f.name}...`;
+      $("progressMsg").textContent = `Uploading (${i + 1}/${files.length}): ${f.name}...`;
       $("progressPct").textContent = `${pct}%`;
       $("progressBar").style.width = `${pct}%`;
 
@@ -175,7 +175,7 @@ async function uploadFilesAndAnalyze(fileList) {
         body: f,
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `Error subiendo ${f.name}`);
+      if (!res.ok) throw new Error(data.detail || `Failed to upload ${f.name}`);
       tokens.push(data.token);
       totalSize += f.size;
     }
@@ -184,21 +184,21 @@ async function uploadFilesAndAnalyze(fileList) {
     state.tokens = tokens;
     state.token = null;
     state.path = null;
-    state.bundleName = `lote_${files.length}_archivos`;
+    state.bundleName = `bundle_${files.length}_files`;
     $("progressArea").classList.add("hidden");
     setAction("compress");
     renderAnalysis({
-      name: `${files.length} archivos seleccionados`,
+      name: `${files.length} selected files`,
       path: files.map((f) => f.name).join(", "),
       is_dir: true,
       size_bytes: totalSize,
       item_count: files.length,
       category: "solid_bundle",
       entropy: 0,
-      compressibility_label: "Paquete sólido multi-archivo (.lpress)",
+      compressibility_label: "Solid multi-file bundle (.lpress)",
       recommended_mode: "lossless",
       recommendation_reason:
-        "Todos los archivos se agruparán por extensión en un único flujo sólido TAR + LZMA2/Zstd/Brotli para máxima compresión cruzada.",
+        "All files will be sorted by extension and packed into a single solid TAR + LZMA2/Zstd/Brotli stream for maximum cross-file compression.",
     });
   } catch (err) {
     $("progressArea").classList.add("hidden");
@@ -217,7 +217,7 @@ async function analyzeLocalPath(pathStr) {
       body: JSON.stringify({ path: pathStr.trim() }),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || "No se pudo analizar la ruta");
+    if (!res.ok) throw new Error(data.detail || "Could not analyze path");
     state.sourceType = "path";
     state.path = data.path;
     state.token = null;
@@ -234,7 +234,7 @@ async function pickFinder(kind) {
   try {
     const res = await fetch(`/api/pick?kind=${kind}`);
     const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || "Selector nativo no disponible");
+    if (!res.ok) throw new Error(data.detail || "Native picker unavailable");
     if (!data.cancelled && data.path) {
       await analyzeLocalPath(data.path);
     }
@@ -258,8 +258,8 @@ function recordHistory(job) {
 
   $("historyCard").classList.remove("hidden");
   const totalSaved = state.history.reduce((acc, item) => acc + item.savedBytes, 0);
-  $("historySummary").textContent = `${state.history.length} archivo(s) comprimido(s) en esta sesión`;
-  $("historyTotalSaved").textContent = `${humanBytes(totalSaved)} ahorrados`;
+  $("historySummary").textContent = `${state.history.length} file(s) compressed in this session`;
+  $("historyTotalSaved").textContent = `${humanBytes(totalSaved)} saved`;
   $("historyBody").innerHTML = state.history
     .map(
       (item) => `
@@ -281,12 +281,12 @@ function renderResult(job) {
   $("btnDownload").classList.toggle("hidden", !job.download_ready);
 
   if (job.kind === "decompress") {
-    $("resBadge").textContent = "DESCOMPRESIÓN SHA-256 OK";
-    $("resHeadline").textContent = "Archivo restaurado bit a bit";
+    $("resBadge").textContent = "DECOMPRESSED · SHA-256 OK";
+    $("resHeadline").textContent = "File restored bit-for-bit";
     $("resOutputPath").textContent = res.output_path;
     $("statOrig").textContent = humanBytes(res.restored_size);
     $("statFinal").textContent = humanBytes(res.restored_size);
-    $("statSaved").textContent = "Verificado ✓";
+    $("statSaved").textContent = "Verified ✓";
     $("statRatio").textContent = `${res.engine} · ${res.duration_seconds}s`;
     $("shaBar").classList.remove("hidden");
     $("resSha").textContent = res.sha256;
@@ -297,9 +297,9 @@ function renderResult(job) {
   recordHistory(job);
 
   const saved = Number(res.saved_percent || 0);
-  $("resBadge").textContent = res.winning_engine ? "SIN PÉRDIDA (.LPRESS)" : `MEDIA (${res.codec_used})`;
+  $("resBadge").textContent = res.winning_engine ? "LOSSLESS (.LPRESS)" : `MEDIA (${res.codec_used})`;
   $("resHeadline").textContent =
-    saved >= 0 ? `Reducido un ${saved.toFixed(2)}%` : `Completado (sin reducción posible)`;
+    saved >= 0 ? `Reduced by ${saved.toFixed(2)}%` : `Completed (no further reduction)`;
   $("resOutputPath").textContent = res.output_path;
   $("statOrig").textContent = humanBytes(res.original_size);
   $("statFinal").textContent = humanBytes(res.compressed_size);
@@ -343,7 +343,7 @@ async function pollJob(jobId) {
     try {
       const res = await fetch(`/api/jobs/${jobId}`);
       const job = await res.json();
-      $("progressMsg").textContent = job.message || "Procesando...";
+      $("progressMsg").textContent = job.message || "Processing...";
       $("progressPct").textContent = `${job.progress || 0}%`;
       $("progressBar").style.width = `${job.progress || 0}%`;
 
@@ -356,7 +356,7 @@ async function pollJob(jobId) {
         clearInterval(state.pollTimer);
         state.pollTimer = null;
         updateButtons();
-        showError(job.error || "Error durante el proceso.");
+        showError(job.error || "An error occurred during processing.");
       }
     } catch (err) {
       clearInterval(state.pollTimer);
@@ -373,7 +373,7 @@ async function startJob(kind) {
   showError("");
   $("resultsCard").classList.add("hidden");
   $("progressArea").classList.remove("hidden");
-  $("progressMsg").textContent = "Iniciando motor...";
+  $("progressMsg").textContent = "Starting engine...";
   $("progressPct").textContent = "3%";
   $("progressBar").style.width = "3%";
   $("btnStartCompress").disabled = true;
@@ -411,7 +411,7 @@ async function startJob(kind) {
       body: JSON.stringify(payload),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || "No se pudo iniciar el trabajo");
+    if (!res.ok) throw new Error(data.detail || "Could not start job");
     await pollJob(data.job_id);
   } catch (err) {
     updateButtons();

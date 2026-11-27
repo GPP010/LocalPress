@@ -1,4 +1,4 @@
-"""Motores de compresión sin pérdida y selector automático multi-algoritmo."""
+"""Lossless compression engines and multi-algorithm automatic selector."""
 
 from __future__ import annotations
 
@@ -30,8 +30,8 @@ from .format import (
 )
 from .preprocessors import apply_pipeline, invert_pipeline
 
-PREPROCESS_MAX_BYTES = 32 * 1024 * 1024  # 32 MiB para preprocesado en memoria
-BROTLI_MAX_BYTES = 256 * 1024 * 1024     # 256 MiB límite práctico para brotli -q 11
+PREPROCESS_MAX_BYTES = 32 * 1024 * 1024  # 32 MiB limit for in-memory preprocessing
+BROTLI_MAX_BYTES = 256 * 1024 * 1024     # 256 MiB practical limit for brotli -q 11
 
 ProgressCallback = Optional[Callable[[str, float], None]]
 
@@ -113,7 +113,7 @@ def _emit(cb: ProgressCallback, message: str, pct: float) -> None:
 
 
 def _run_cli_pipe(cmd: List[str], input_path: Path, output_path: Path) -> None:
-    """Ejecuta un compresor/descompresor CLI conectando archivos por stdin/stdout."""
+    """Run a CLI compressor/decompressor streaming via stdin/stdout."""
     with input_path.open("rb") as fin, output_path.open("wb") as fout:
         proc = subprocess.run(
             cmd,
@@ -124,7 +124,7 @@ def _run_cli_pipe(cmd: List[str], input_path: Path, output_path: Path) -> None:
         )
     if proc.returncode != 0:
         err = proc.stderr.decode("utf-8", errors="replace").strip()
-        raise RuntimeError(f"Error ejecutando {' '.join(cmd)}: {err}")
+        raise RuntimeError(f"Command failed {' '.join(cmd)}: {err}")
 
 
 def _zlib_compress_file(input_path: Path, output_path: Path) -> None:
@@ -212,7 +212,7 @@ def _bz2_stdlib_decompress_file(input_path: Path, output_path: Path) -> None:
 
 
 def _compress_with_engine(engine: str, input_path: Path, output_path: Path, raw_size: int) -> None:
-    """Comprime `input_path` en `output_path` usando el motor indicado."""
+    """Compress `input_path` into `output_path` using the specified engine."""
     if engine == "store":
         shutil.copyfile(input_path, output_path)
         return
@@ -269,7 +269,7 @@ def _compress_with_engine(engine: str, input_path: Path, output_path: Path, raw_
     if engine == "zstd-ultra":
         zstd_bin = find_binary("zstd")
         if not zstd_bin:
-            raise RuntimeError("El binario 'zstd' no está disponible.")
+            raise RuntimeError("The 'zstd' binary is not available.")
         long_log = 27 if raw_size >= 32 * 1024 * 1024 else 24
         _run_cli_pipe(
             [zstd_bin, "--ultra", "-22", f"--long={long_log}", "-T0", "-q", "-c"],
@@ -281,14 +281,14 @@ def _compress_with_engine(engine: str, input_path: Path, output_path: Path, raw_
     if engine == "zstd-fast":
         zstd_bin = find_binary("zstd")
         if not zstd_bin:
-            raise RuntimeError("El binario 'zstd' no está disponible.")
+            raise RuntimeError("The 'zstd' binary is not available.")
         _run_cli_pipe([zstd_bin, "-3", "-T0", "-q", "-c"], input_path, output_path)
         return
 
     if engine == "brotli-max":
         brotli_bin = find_binary("brotli")
         if not brotli_bin:
-            raise RuntimeError("El binario 'brotli' no está disponible.")
+            raise RuntimeError("The 'brotli' binary is not available.")
         _run_cli_pipe([brotli_bin, "-q", "11", "-w", "24", "-c"], input_path, output_path)
         return
 
@@ -300,11 +300,11 @@ def _compress_with_engine(engine: str, input_path: Path, output_path: Path, raw_
             _bz2_stdlib_compress_file(input_path, output_path)
         return
 
-    raise ValueError(f"Motor de compresión desconocido: {engine!r}")
+    raise ValueError(f"Unknown compression engine: {engine!r}")
 
 
 def _decompress_with_engine(engine: str, input_path: Path, output_path: Path) -> None:
-    """Descomprime `input_path` en `output_path` usando el motor indicado."""
+    """Decompress `input_path` into `output_path` using the specified engine."""
     if engine == "store":
         shutil.copyfile(input_path, output_path)
         return
@@ -324,14 +324,14 @@ def _decompress_with_engine(engine: str, input_path: Path, output_path: Path) ->
     if engine in {"zstd-ultra", "zstd-fast"}:
         zstd_bin = find_binary("zstd")
         if not zstd_bin:
-            raise RuntimeError("Se necesita 'zstd' para descomprimir este archivo.")
+            raise RuntimeError("The 'zstd' binary is required to decompress this archive.")
         _run_cli_pipe([zstd_bin, "-d", "-q", "-c"], input_path, output_path)
         return
 
     if engine == "brotli-max":
         brotli_bin = find_binary("brotli")
         if not brotli_bin:
-            raise RuntimeError("Se necesita 'brotli' para descomprimir este archivo.")
+            raise RuntimeError("The 'brotli' binary is required to decompress this archive.")
         _run_cli_pipe([brotli_bin, "-d", "-c"], input_path, output_path)
         return
 
@@ -343,7 +343,7 @@ def _decompress_with_engine(engine: str, input_path: Path, output_path: Path) ->
             _bz2_stdlib_decompress_file(input_path, output_path)
         return
 
-    raise InvalidArchiveError(f"Motor desconocido en archivo .lpress: {engine!r}")
+    raise InvalidArchiveError(f"Unknown engine in .lpress archive: {engine!r}")
 
 
 def _build_candidate_specs(
@@ -352,7 +352,7 @@ def _build_candidate_specs(
     entropy: float,
     category: str = "binary",
 ) -> List[Tuple[str, List[str]]]:
-    """Construye la lista de estrategias (motor, preprocesadores) a evaluar."""
+    """Build the list of (engine, preprocessors) candidate strategies to evaluate."""
     if mode == "fast":
         if find_binary("zstd"):
             return [("zstd-fast", []), ("store", [])]
@@ -375,7 +375,7 @@ def _build_candidate_specs(
     if find_binary("brotli") and raw_size <= BROTLI_MAX_BYTES:
         specs.append(("brotli-max", []))
 
-    # Preprocesadores reversibles cuando el tamaño entra cómodamente en RAM y no es entropía máxima
+    # Reversible byte preprocessors when input fits comfortably in RAM and is not maximum entropy
     if 64 <= raw_size <= PREPROCESS_MAX_BYTES and entropy < 7.65:
         specs.append(("xz-extreme", ["delta:1"]))
         specs.append(("xz-extreme", ["transpose:4"]))
@@ -403,12 +403,12 @@ def _compress_stream_to_lpress(
     progress_cb: ProgressCallback,
 ) -> LosslessResult:
     raw_size = raw_stream_path.stat().st_size
-    _emit(progress_cb, "Calculando huella SHA-256 original...", 22.0)
+    _emit(progress_cb, "Computing original SHA-256 digest...", 22.0)
     sha256 = compute_sha256_file(raw_stream_path)
 
     specs = _build_candidate_specs(mode, raw_size, entropy, category=category)
 
-    # Pre-calculamos variantes preprocesadas una sola vez si existen
+    # Precompute preprocessed variants once if any are scheduled
     preprocessed_files: Dict[Tuple[str, ...], Path] = {(): raw_stream_path}
     unique_pipelines = {tuple(pp) for _, pp in specs if pp}
     if unique_pipelines:
@@ -419,7 +419,7 @@ def _compress_stream_to_lpress(
             preprocessed_files[pp_tuple] = pp_file
         del raw_bytes
 
-    _emit(progress_cb, f"Compitiendo {len(specs)} estrategias de compresión...", 35.0)
+    _emit(progress_cb, f"Racing {len(specs)} compression strategies...", 35.0)
 
     candidates: List[CandidateResult] = []
     candidate_outputs: Dict[int, Path] = {}
@@ -454,11 +454,11 @@ def _compress_stream_to_lpress(
             if cand_path is not None:
                 candidate_outputs[idx] = cand_path
             done_count += 1
-            _emit(progress_cb, f"Evaluado {res.label} ({done_count}/{len(specs)})", 35.0 + 50.0 * (done_count / len(specs)))
+            _emit(progress_cb, f"Evaluated {res.label} ({done_count}/{len(specs)})", 35.0 + 50.0 * (done_count / len(specs)))
 
     ok_indices = [i for i, (eng, pp) in enumerate(specs) if i in candidate_outputs]
     if not ok_indices:
-        raise RuntimeError("Ningún motor de compresión pudo completar la operación.")
+        raise RuntimeError("No compression engine succeeded.")
 
     best_idx = min(
         ok_indices,
@@ -473,7 +473,7 @@ def _compress_stream_to_lpress(
 
     candidates.sort(key=lambda c: (0 if c.status == "ok" else 1, c.size_bytes, c.duration_ms))
 
-    _emit(progress_cb, f"Empaquetando contenedor .lpress ({win_engine})...", 92.0)
+    _emit(progress_cb, f"Packing .lpress container ({win_engine})...", 92.0)
     header = make_header(
         name=header_name,
         is_dir=is_dir,
@@ -490,7 +490,7 @@ def _compress_stream_to_lpress(
     saved_pct = round((1.0 - (compressed_size / base_original)) * 100.0, 2) if base_original > 0 else 0.0
     dur_s = round(time.perf_counter() - t0, 3)
 
-    _emit(progress_cb, "Compresión completada y verificada.", 100.0)
+    _emit(progress_cb, "Compression completed and verified.", 100.0)
     return LosslessResult(
         input_path=display_input,
         output_path=str(out_path),
@@ -514,11 +514,11 @@ def compress_lossless(
     mode: str = "auto",
     progress_cb: ProgressCallback = None,
 ) -> LosslessResult:
-    """Comprime cualquier archivo o carpeta en un contenedor .lpress 100% sin pérdida."""
+    """Compress any file or folder into a 100% lossless .lpress container."""
     t0 = time.perf_counter()
     src = Path(input_path).expanduser().resolve()
     if not src.exists():
-        raise FileNotFoundError(f"No existe la ruta de entrada: {src}")
+        raise FileNotFoundError(f"Input path does not exist: {src}")
 
     if output_path is None:
         out_path = src.with_name(f"{src.name}.lpress")
@@ -527,13 +527,13 @@ def compress_lossless(
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     is_dir = src.is_dir()
-    _emit(progress_cb, "Analizando estructura y entropía...", 5.0)
+    _emit(progress_cb, "Analyzing structure and entropy...", 5.0)
     analysis = analyze_path(src)
 
     with tempfile.TemporaryDirectory(prefix="localpress_work_") as tmp_dir_str:
         tmp_dir = Path(tmp_dir_str)
         if is_dir:
-            _emit(progress_cb, "Empaquetando carpeta en flujo sólido TAR ordenado...", 15.0)
+            _emit(progress_cb, "Packing folder into extension-sorted solid TAR...", 15.0)
             raw_stream_path = tmp_dir / "bundle.tar"
             create_tar_archive(src, raw_stream_path)
             entropy = 5.5
@@ -566,27 +566,27 @@ def compress_bundle_lossless(
     mode: str = "auto",
     progress_cb: ProgressCallback = None,
 ) -> LosslessResult:
-    """Empaqueta múltiples archivos/carpetas en un único archivo sólido .lpress."""
+    """Bundle multiple files/folders into a single solid .lpress archive."""
     t0 = time.perf_counter()
     resolved = [Path(p).expanduser().resolve() for p in input_paths]
     if not resolved:
-        raise ValueError("Se requiere al menos un archivo para empaquetar.")
+        raise ValueError("At least one input path is required to create a bundle.")
     for p in resolved:
         if not p.exists():
-            raise FileNotFoundError(f"No existe la ruta: {p}")
+            raise FileNotFoundError(f"Path does not exist: {p}")
 
     out_path = Path(output_path).expanduser().resolve()
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory(prefix="localpress_bundle_") as tmp_dir_str:
         tmp_dir = Path(tmp_dir_str)
-        _emit(progress_cb, f"Empaquetando {len(resolved)} elementos en flujo sólido TAR...", 14.0)
+        _emit(progress_cb, f"Packing {len(resolved)} items into solid TAR stream...", 14.0)
         tar_path = tmp_dir / "bundle.tar"
         base_original = create_tar_from_paths(resolved, tar_path, root_name=bundle_name)
         return _compress_stream_to_lpress(
             raw_stream_path=tar_path,
             out_path=out_path,
-            display_input=f"{len(resolved)} archivos ({bundle_name})",
+            display_input=f"{len(resolved)} files ({bundle_name})",
             header_name=bundle_name,
             is_dir=True,
             base_original=base_original,
@@ -605,19 +605,19 @@ def decompress_lossless(
     output_path: Optional[str | Path] = None,
     progress_cb: ProgressCallback = None,
 ) -> DecompressResult:
-    """Descomprime un archivo .lpress y verifica la integridad SHA-256 bit a bit."""
+    """Decompress a .lpress archive and verify SHA-256 integrity bit-for-bit."""
     t0 = time.perf_counter()
     arc = Path(archive_path).expanduser().resolve()
     if not arc.is_file():
-        raise FileNotFoundError(f"No existe el archivo .lpress: {arc}")
+        raise FileNotFoundError(f"Archive .lpress does not exist: {arc}")
 
-    _emit(progress_cb, "Leyendo cabecera e integridad .lpress...", 10.0)
+    _emit(progress_cb, "Reading .lpress header...", 10.0)
     with arc.open("rb") as f:
         header, payload_offset = read_lpress_header(f)
 
     actual_size = arc.stat().st_size
     if actual_size < payload_offset + header.payload_size:
-        raise CorruptedArchiveError("El archivo .lpress está truncado o incompleto.")
+        raise CorruptedArchiveError("The .lpress archive is truncated or incomplete.")
 
     target_dir = Path(output_dir).expanduser().resolve() if output_dir else arc.parent
     target_dir.mkdir(parents=True, exist_ok=True)
@@ -627,36 +627,36 @@ def decompress_lossless(
         payload_tmp = tmp_dir / "payload.bin"
         decomp_tmp = tmp_dir / "decompressed.bin"
 
-        _emit(progress_cb, "Extrayendo flujo comprimido...", 25.0)
+        _emit(progress_cb, "Extracting compressed stream...", 25.0)
         with arc.open("rb") as fin, payload_tmp.open("wb") as fout:
             fin.seek(payload_offset)
             remaining = header.payload_size
             while remaining > 0:
                 chunk = fin.read(min(CHUNK_SIZE, remaining))
                 if not chunk:
-                    raise CorruptedArchiveError("Fin inesperado de archivo leyendo el payload.")
+                    raise CorruptedArchiveError("Unexpected EOF while reading payload.")
                 fout.write(chunk)
                 remaining -= len(chunk)
 
-        _emit(progress_cb, f"Descomprimiendo con {header.engine}...", 50.0)
+        _emit(progress_cb, f"Decompressing with {header.engine}...", 50.0)
         _decompress_with_engine(header.engine, payload_tmp, decomp_tmp)
 
         if header.preprocessors:
-            _emit(progress_cb, f"Revirtiendo preprocesadores ({'+'.join(header.preprocessors)})...", 70.0)
+            _emit(progress_cb, f"Reverting preprocessors ({'+'.join(header.preprocessors)})...", 70.0)
             raw_data = decomp_tmp.read_bytes()
             restored_bytes = invert_pipeline(raw_data, header.preprocessors)
             decomp_tmp.write_bytes(restored_bytes)
             del raw_data, restored_bytes
 
-        _emit(progress_cb, "Verificando SHA-256 bit a bit...", 85.0)
+        _emit(progress_cb, "Verifying SHA-256 bit-for-bit...", 85.0)
         actual_sha = compute_sha256_file(decomp_tmp)
         if actual_sha != header.sha256:
             raise CorruptedArchiveError(
-                f"Fallo de integridad SHA-256: esperado {header.sha256}, obtenido {actual_sha}"
+                f"SHA-256 integrity mismatch: expected {header.sha256}, got {actual_sha}"
             )
 
         if header.is_dir:
-            _emit(progress_cb, "Extrayendo estructura de carpeta TAR...", 93.0)
+            _emit(progress_cb, "Extracting TAR folder structure...", 93.0)
             if output_path is not None:
                 dest_extract = Path(output_path).expanduser().resolve()
                 dest_extract.mkdir(parents=True, exist_ok=True)
@@ -669,7 +669,7 @@ def decompress_lossless(
             shutil.move(str(decomp_tmp), str(final_path))
 
     dur_s = round(time.perf_counter() - t0, 3)
-    _emit(progress_cb, "Descompresión completada y verificada.", 100.0)
+    _emit(progress_cb, "Decompression completed and verified.", 100.0)
     return DecompressResult(
         archive_path=str(arc),
         output_path=str(final_path),
@@ -684,7 +684,7 @@ def decompress_lossless(
 
 
 def benchmark_file(input_path: str | Path) -> LosslessResult:
-    """Evalúa todos los motores y preprocesadores sobre un archivo temporalmente sin dejar archivo final."""
+    """Evaluate all lossless engines and preprocessors on a file without keeping output."""
     with tempfile.TemporaryDirectory(prefix="localpress_bench_") as tmp_dir_str:
         tmp_out = Path(tmp_dir_str) / "bench.lpress"
         return compress_lossless(input_path, output_path=tmp_out, mode="auto")

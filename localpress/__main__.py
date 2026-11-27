@@ -1,4 +1,4 @@
-"""Punto de entrada para `python3 -m localpress`."""
+"""Entry point for `python3 -m localpress`."""
 
 from .cli import main
 

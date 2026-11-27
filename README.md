@@ -2,76 +2,76 @@
 
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux-111827)](#instalación)
+[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux-111827)](#installation)
 
-**LocalPress** es un software local (100% offline, sin nube ni límites de tamaño) diseñado para comprimir **cualquier archivo o carpeta al máximo posible**, combinando:
+**LocalPress** is a 100% local, offline-first universal compression tool (no cloud uploads, no file size limits) engineered to shrink **any file or folder as much as possible**, combining:
 
-1. **Modo Sin Pérdida Ultra (`.lpress`)** — Compresión **100% reversible bit a bit** verificada con **SHA-256**. Compite automáticamente múltiples motores nativos (`XZ/LZMA2 Extreme`, `XZ Diccionario Grande`, filtros ejecutables `BCJ ARM64/x86`, `XZ Delta-4`, `Zstandard Ultra -22`, `Brotli -q 11`, `Bzip2 -9`, `Zlib`, `store`) junto con preprocesadores reversibles (`delta`, `transpose`) y empaquetado TAR sólido ordenado por extensión.
-2. **Modo Formato Extremo (`--media`)** — Optimización inteligente por formato para lograr reducciones del **60% al 95%+** manteniendo formatos estándar reproducibles:
-   - **Imágenes** (`.png`, `.jpg`, `.webp`, `.bmp`, `.tiff`): competición automática **AVIF vs WebP**, JPEG progresivo, cuantización PNG o `jpegtran` sin pérdida.
-   - **Vídeos** (`.mp4`, `.mov`, `.mkv`, `.avi`, `.webm`): transcodificación con `ffmpeg` a **HEVC (`libx265`)** y **AV1 (`libsvtav1`)**.
-   - **Audio** (`.wav`, `.flac`, `.mp3`, `.m4a`): codificación eficiente **Opus VBR (`libopus`)**.
-   - **Office y ZIP** (`.docx`, `.pptx`, `.xlsx`, `.epub`, `.zip`): reempaquetado `Deflate-9` + optimización automática de imágenes incrustadas preservando la validez del documento.
-   - **PDF** (`.pdf`): optimización nativa con Ghostscript (`gs`) si está instalado, o `.lpress` sin pérdida.
+1. **Ultra Lossless Mode (`.lpress`)** — **100% bit-exact reversible** compression verified with **SHA-256**. It automatically races multiple native engines (`XZ/LZMA2 Extreme`, `XZ Large Dictionary`, executable filters `BCJ ARM64/x86`, `XZ Delta-4`, `Zstandard Ultra -22`, `Brotli -q 11`, `Bzip2 -9`, `Zlib`, `store`) paired with reversible byte preprocessors (`delta`, `transpose`) and extension-sorted solid TAR bundling.
+2. **Extreme Format Mode (`--media`)** — Format-aware optimization achieving **60% to 95%+** size reductions while keeping standard playable/editable formats:
+   - **Images** (`.png`, `.jpg`, `.webp`, `.bmp`, `.tiff`): automatic **AVIF vs WebP** race, progressive JPEG, PNG palette quantization, or lossless `jpegtran`.
+   - **Videos** (`.mp4`, `.mov`, `.mkv`, `.avi`, `.webm`): `ffmpeg` transcoding to **HEVC (`libx265`)** and **AV1 (`libsvtav1`)**.
+   - **Audio** (`.wav`, `.flac`, `.mp3`, `.m4a`): high-efficiency **Opus VBR (`libopus`)** encoding.
+   - **Office & ZIP** (`.docx`, `.pptx`, `.xlsx`, `.epub`, `.zip`): `Deflate-9` repacking + automatic optimization of embedded images while keeping documents valid.
+   - **PDF** (`.pdf`): native optimization via Ghostscript (`gs`) when installed, or lossless `.lpress`.
 
 ---
 
-## Inicio rápido
+## Quick Start
 
-### 1. Ejecutar la interfaz web local
+### 1. Launch the Local Web UI
 ```bash
 ./start.sh
 ```
-Abre automáticamente **`http://127.0.0.1:8420`** en tu navegador (en macOS también puedes hacer doble clic en `LocalPress.command`).
+This automatically opens **`http://127.0.0.1:8420`** in your browser (on macOS, you can also double-click `LocalPress.command`).
 
-Desde la interfaz puedes:
-- Arrastrar **uno o varios archivos** (varios archivos se agrupan en un único paquete sólido `.lpress`).
-- Elegir archivos o **carpetas completas** con el selector nativo de Finder (sin copiar archivos multi-GB por red).
-- Ver el análisis instantáneo de **entropía de Shannon**, la tabla comparativa de todos los motores evaluados y el historial de espacio ahorrado.
+From the UI you can:
+- Drag and drop **one or multiple files** (multiple files are bundled into a single solid `.lpress` archive).
+- Pick files or **entire folders** using the native macOS Finder dialog (zero HTTP upload overhead for multi-GB files).
+- Inspect instant **Shannon entropy** analysis, a live leaderboard of all evaluated engines, and a session savings history.
 
-### 2. Usar desde terminal (CLI)
-Puedes pasar cualquier subcomando directamente a `./start.sh` (o `localpress` tras `pip install -e .`):
+### 2. Command-Line Interface (CLI)
+Pass any subcommand directly to `./start.sh` (or `localpress` after `pip install -e .`):
 
 ```bash
-# Analizar entropía y estrategia recomendada
-./start.sh analyze ruta/al/archivo
+# Analyze entropy and recommended strategy
+./start.sh analyze path/to/file
 
-# Comparar todos los motores sin pérdida sobre un archivo
-./start.sh benchmark datos.csv
+# Benchmark all lossless engines on a file
+./start.sh benchmark data.csv
 
-# Comprimir cualquier archivo o carpeta al máximo sin pérdida (.lpress)
-./start.sh compress mi_carpeta_o_archivo
+# Compress any file or folder with maximum lossless compression (.lpress)
+./start.sh compress my_folder_or_file
 
-# Empaquetar múltiples archivos en un único .lpress sólido
-./start.sh compress a.json b.csv c.log --bundle -o respaldo.lpress
+# Bundle multiple files into a single solid .lpress archive
+./start.sh compress a.json b.csv c.log --bundle -o backup.lpress
 
-# Descomprimir y verificar integridad SHA-256 bit a bit
-./start.sh decompress respaldo.lpress
+# Decompress and verify SHA-256 bit-for-bit integrity
+./start.sh decompress backup.lpress
 
-# Inspeccionar metadatos de un .lpress sin descomprimir
-./start.sh inspect respaldo.lpress
+# Inspect .lpress metadata without decompressing
+./start.sh inspect backup.lpress
 
-# Compresión extrema multimedia / Office / PDF
+# Extreme media / Office / PDF compression
 ./start.sh compress video.mp4 --media --preset extreme
-./start.sh compress foto.png --media --preset extreme --format auto
+./start.sh compress photo.png --media --preset extreme --format auto
 ./start.sh compress audio.wav --media --preset high
-./start.sh compress presentacion.pptx --media --preset high
+./start.sh compress deck.pptx --media --preset high
 ```
 
 ---
 
-## Instalación
+## Installation
 
-El núcleo CLI funciona únicamente con la biblioteca estándar de Python (`>= 3.9`). Para habilitar la interfaz web, AVIF/WebP, preprocesado acelerado con NumPy y tablas `rich`:
+The core CLI runs with Python's standard library alone (`>= 3.9`). To enable the Web UI, AVIF/WebP image codecs, NumPy-accelerated preprocessing, and `rich` terminal tables:
 
 ```bash
 pip install -e ".[full]"
-# o bien:
+# or:
 pip install -r requirements.txt
 ```
 
-### Motores nativos recomendados
-LocalPress detecta automáticamente los binarios disponibles en el sistema (`PATH`, `/opt/homebrew/bin`, `/usr/local/bin`):
+### Recommended Native Engines
+LocalPress automatically detects available system binaries (`PATH`, `/opt/homebrew/bin`, `/usr/local/bin`):
 
 - **macOS (Homebrew):**
   ```bash
@@ -84,71 +84,71 @@ LocalPress detecta automáticamente los binarios disponibles en el sistema (`PAT
 
 ---
 
-## Benchmarks medidos
+## Measured Benchmarks
 
-Resultados reales medidos en pruebas sintéticas reproducibles con LocalPress v1.1.0:
+Real results measured on reproducible synthetic test inputs with LocalPress v1.1.0:
 
-| Escenario de prueba | Modo | Original | Resultado | Reducción | Motor ganador |
+| Test Scenario | Mode | Original | Compressed | Reduction | Winning Engine |
 | :--- | :--- | ---: | ---: | ---: | :--- |
-| Logs CSV estructurados (25k filas) | Sin pérdida (`.lpress`) | 1.36 MB | 1.37 KB | **99.90%** (994x) | `brotli-max` |
-| Array binario `int32` (100k valores) | Sin pérdida (`.lpress`) | 400 KB | 417 B | **99.90%** (959x) | `transpose:4+delta:1 -> zstd-ultra` |
-| Imagen PNG 1080p (gradiente + ruido) | Formato extremo | 4.61 MB | 7.75 KB | **99.83%** (594x) | `pillow-avif-q36` (auto AVIF vs WebP) |
-| Audio WAV sin comprimir (5s) | Formato extremo | 441 KB | 47.9 KB | **89.14%** (9.2x) | `opus-64k` |
+| Structured CSV logs (25k rows) | Lossless (`.lpress`) | 1.36 MB | 1.37 KB | **99.90%** (994x) | `brotli-max` |
+| Structured `int32` binary (100k values) | Lossless (`.lpress`) | 400 KB | 417 B | **99.90%** (959x) | `transpose:4+delta:1 -> zstd-ultra` |
+| 1080p PNG image (gradient + noise) | Extreme Format | 4.61 MB | 7.75 KB | **99.83%** (594x) | `pillow-avif-q36` (AVIF vs WebP auto) |
+| Uncompressed WAV audio (5s) | Extreme Format | 441 KB | 47.9 KB | **89.14%** (9.2x) | `opus-64k` |
 
-> **Nota sobre archivos reales:** En datos del mundo real, la reducción depende de la entropía de Shannon: texto/código/JSON/backups suelen reducirse un **70%–95%** sin pérdida; vídeos/fotos/audio/Office ya comprimidos se reducen un **50%–90%** en modo `--media`; y archivos cifrados o aleatorios (~8.0 bits/byte) usan automáticamente el fallback `store` sin inflar el payload.
+> **Note on real-world files:** Actual savings depend on Shannon entropy: text, code, JSON, and backups typically shrink **70%–95%** losslessly; already-compressed video, photos, audio, and Office files shrink **50%–90%** in `--media` mode; encrypted or random data (~8.0 bits/byte) automatically fall back to `store` so the payload never bloats.
 
 ---
 
-## Formato del contenedor `.lpress`
+## `.lpress` Container Format
 
 ```text
 +------------+-------------------+------------------------+----------------------+
 | MAGIC (8B) | HEADER_LEN (4B BE)| JSON METADATA (UTF-8)  | COMPRESSED PAYLOAD   |
-| "LPRESS01" | uint32            | version, name, is_dir, | (raw stream del      |
-|            |                   | original_size, sha256, |  motor ganador)      |
+| "LPRESS01" | uint32            | version, name, is_dir, | (raw stream from the |
+|            |                   | original_size, sha256, |  winning engine)     |
 |            |                   | engine, preprocessors  |                      |
 +------------+-------------------+------------------------+----------------------+
 ```
 
-- Al descomprimir, LocalPress extrae exactamente `payload_size` bytes, invierte la cadena de preprocesadores en orden reverso y **verifica el SHA-256 original antes de entregar el archivo**.
-- Las extracciones TAR validan cada entrada contra ataques de *path traversal* (`../` y enlaces simbólicos externos).
+- On decompression, LocalPress reads exact `payload_size` bytes, reverses the preprocessor pipeline, and **verifies the original SHA-256 digest before writing the restored output**.
+- TAR extraction validates every entry against path traversal (`../` and escaping symlinks).
 
 ---
 
-## Arquitectura del proyecto
+## Project Architecture
 
 ```text
 LocalPress/
-├── start.sh                       # Lanzador rápido (Web UI o CLI)
-├── LocalPress.command             # Lanzador directo con doble clic en macOS
-├── pyproject.toml                 # Empaquetado Python y script `localpress`
+├── start.sh                       # Quick launcher (Web UI or CLI)
+├── LocalPress.command             # macOS double-click launcher
+├── pyproject.toml                 # Python packaging & `localpress` entry point
 ├── localpress/
-│   ├── cli.py                     # CLI completa con tablas Rich
+│   ├── cli.py                     # Full CLI with Rich tables
 │   ├── core/
-│   │   ├── analyzer.py            # Entropía de Shannon y detección por magic bytes
-│   │   ├── binaries.py            # Descubrimiento de motores nativos
-│   │   ├── engines.py             # Carrera multi-motor sin pérdida (.lpress)
-│   │   ├── format.py              # Formato .lpress + TAR sólido ordenado por extensión
-│   │   ├── media.py               # Compresor AVIF/WebP/x265/AV1/Opus/Office/PDF
-│   │   └── preprocessors.py       # Filtros reversibles delta y transpose (NumPy/Python)
+│   │   ├── analyzer.py            # Shannon entropy & magic-byte file detection
+│   │   ├── binaries.py            # Native engine discovery
+│   │   ├── engines.py             # Multi-engine lossless racer (.lpress)
+│   │   ├── format.py              # .lpress container + extension-sorted solid TAR
+│   │   ├── media.py               # AVIF/WebP/x265/AV1/Opus/Office/PDF optimizer
+│   │   └── preprocessors.py       # Reversible delta & transpose filters (NumPy/Python)
 │   └── web/
-│       ├── server.py              # API FastAPI con streaming y trabajos en segundo plano
-│       └── static/                # Interfaz web HTML/CSS/JS sin frameworks pesados
+│       ├── server.py              # FastAPI backend with streaming & background jobs
+│       └── static/                # Zero-framework HTML/CSS/JS Web UI
 └── tests/
-    └── test_localpress.py         # Suite completa de 65 pruebas automatizadas
+    └── test_localpress.py         # Automated 65-test suite
 ```
 
 ---
 
-## Desarrollo y pruebas
+## Development & Testing
 
 ```bash
 pip install -e ".[full,dev]"
 pytest -v
 ```
 
-Consulta [CONTRIBUTING.md](CONTRIBUTING.md) y [CHANGELOG.md](CHANGELOG.md) para más detalles.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md) for more details.
 
-## Licencia
+## License
 
-Distribuido bajo licencia **MIT**. Consulta [LICENSE](LICENSE).
+Released under the **MIT** License. See [LICENSE](LICENSE).

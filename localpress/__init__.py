@@ -1,3 +1,3 @@
-"""LocalPress: compresión extrema sin pérdida (.lpress) y optimización inteligente por formato."""
+"""LocalPress: extreme lossless compression (.lpress) and smart format optimization."""
 
 __version__ = "1.1.0"

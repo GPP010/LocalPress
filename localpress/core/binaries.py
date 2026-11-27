@@ -1,4 +1,4 @@
-"""Detección de binarios nativos de compresión y multimedia en el sistema."""
+"""Discovery of native compression and multimedia binaries on the system."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ EXTRA_SEARCH_PATHS = (
 
 @lru_cache(maxsize=None)
 def find_binary(name: str) -> Optional[str]:
-    """Busca un ejecutable en PATH y rutas habituales de macOS/Homebrew."""
+    """Search for an executable in PATH and common macOS/Homebrew directories."""
     found = shutil.which(name)
     if found:
         return found
@@ -30,7 +30,7 @@ def find_binary(name: str) -> Optional[str]:
 
 
 def get_capabilities() -> Dict[str, bool]:
-    """Devuelve un mapa de herramientas y capacidades disponibles en esta máquina."""
+    """Return a map of available compression tools and codecs on this machine."""
     caps = {
         "xz": find_binary("xz") is not None,
         "zstd": find_binary("zstd") is not None,

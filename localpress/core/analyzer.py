@@ -1,4 +1,4 @@
-"""Analizador de archivos y directorios: entropía, tipo real y recomendación de compresión."""
+"""File and directory analyzer: Shannon entropy, file type detection, and strategy recommendations."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ class AnalysisReport:
 
 
 def compute_shannon_entropy(sample: bytes) -> float:
-    """Calcula la entropía de Shannon en bits/byte (0.0 a 8.0)."""
+    """Compute Shannon entropy in bits/byte (0.0 to 8.0)."""
     if not sample:
         return 0.0
     counts = Counter(sample)
@@ -55,7 +55,7 @@ def compute_shannon_entropy(sample: bytes) -> float:
 
 
 def _read_representative_sample(path: Path, max_sample_bytes: int = 1024 * 1024) -> bytes:
-    """Lee hasta 1 MiB distribuido entre inicio, centro y final del archivo."""
+    """Read up to 1 MiB sampled from start, middle, and end of the file."""
     size = path.stat().st_size
     if size <= 0:
         return b""
@@ -73,7 +73,7 @@ def _read_representative_sample(path: Path, max_sample_bytes: int = 1024 * 1024)
 
 
 def _detect_magic_category(head: bytes, ext: str) -> str:
-    """Identifica la categoría real combinando firma mágica y extensión."""
+    """Identify file category using magic bytes and extension."""
     if head.startswith(b"LPRESS01"):
         return "lpress_archive"
     if head.startswith(b"\x89PNG\r\n\x1a\n") or head.startswith(b"\xff\xd8\xff"):
@@ -98,8 +98,6 @@ def _detect_magic_category(head: bytes, ext: str) -> str:
     ):
         return "executable"
     if head.startswith(b"PK\x03\x04"):
-        if ext in OFFICE_ZIP_EXTS:
-            return "office_zip"
         return "office_zip"
     if len(head) >= 12 and head[4:8] == b"ftyp":
         return "video"
@@ -119,7 +117,7 @@ def _detect_magic_category(head: bytes, ext: str) -> str:
     if ext in ALREADY_COMPRESSED_EXTS:
         return "archive"
 
-    # Heurística de texto UTF-8/ASCII
+    # UTF-8/ASCII text heuristic
     if head:
         non_text = sum(1 for b in head[:4096] if b < 9 or (13 < b < 32) or b == 127)
         if non_text / min(len(head), 4096) < 0.02:
@@ -129,7 +127,7 @@ def _detect_magic_category(head: bytes, ext: str) -> str:
 
 
 def _dir_stats(directory: Path) -> Tuple[int, int]:
-    """Calcula tamaño total y número de archivos dentro de un directorio."""
+    """Compute total size and file count inside a directory."""
     total_size = 0
     count = 0
     for root, _, files in os.walk(directory):
@@ -145,10 +143,10 @@ def _dir_stats(directory: Path) -> Tuple[int, int]:
 
 
 def analyze_path(target: str | Path) -> AnalysisReport:
-    """Analiza un archivo o carpeta y recomienda la mejor estrategia de compresión."""
+    """Analyze a file or directory and recommend the best compression strategy."""
     p = Path(target).expanduser().resolve()
     if not p.exists():
-        raise FileNotFoundError(f"No existe la ruta: {p}")
+        raise FileNotFoundError(f"Path does not exist: {p}")
 
     if p.is_dir():
         size_bytes, item_count = _dir_stats(p)
@@ -161,11 +159,11 @@ def analyze_path(target: str | Path) -> AnalysisReport:
             extension="",
             category="directory",
             entropy=0.0,
-            compressibility_label="Compresión sólida multi-archivo",
+            compressibility_label="Solid multi-file compression",
             recommended_mode="lossless",
             recommendation_reason=(
-                "Las carpetas se empaquetan en flujo sólido (.lpress) para eliminar "
-                "redundancia entre archivos con LZMA2/Zstd/Brotli."
+                "Folders are packed into an extension-sorted solid TAR stream (.lpress) "
+                "to eliminate cross-file redundancy using LZMA2/Zstd/Brotli."
             ),
         )
 
@@ -176,58 +174,58 @@ def analyze_path(target: str | Path) -> AnalysisReport:
     category = _detect_magic_category(sample[:64], ext)
 
     if category == "lpress_archive":
-        comp_label = "Archivo LocalPress (.lpress)"
+        comp_label = "LocalPress Archive (.lpress)"
         rec_mode = "decompress"
-        reason = "Este archivo ya está comprimido con LocalPress; puedes descomprimirlo."
+        reason = "This file is already compressed with LocalPress; you can decompress it."
     elif category in {"video", "image", "audio"} and entropy >= 7.2:
-        comp_label = "Media ya comprimida (ideal para Modo Formato Extremo)"
+        comp_label = "Already-compressed media (ideal for Extreme Format Mode)"
         rec_mode = "media"
         reason = (
-            "Los archivos multimedia ya comprimidos apenas reducen tamaño sin pérdida; "
-            "usa el Modo Formato Extremo (WebP / x265 / AV1 / Opus) para reducir hasta 70%-95%."
+            "Already-compressed media files barely shrink losslessly; use Extreme Format Mode "
+            "(AVIF / WebP / x265 / AV1 / Opus) to reduce size by 70%–95%."
         )
     elif category == "office_zip":
-        comp_label = "Contenedor ZIP/Office (reempaquetado + imágenes)"
+        comp_label = "ZIP/Office container (repack + embedded image optimization)"
         rec_mode = "media"
         reason = (
-            "Puedes usar Modo Formato para recomprimir con Deflate 9 y optimizar imágenes "
-            "incrustadas sin cambiar el formato (.docx/.pptx/.xlsx/.zip), o .lpress sin pérdida."
+            "Use Extreme Format Mode to recompress with Deflate-9 and optimize embedded images "
+            "without changing the format (.docx/.pptx/.xlsx/.zip), or use lossless .lpress."
         )
     elif category == "executable":
-        comp_label = "Binario ejecutable (ideal para filtros BCJ ARM64/x86 + LZMA2)"
+        comp_label = "Executable binary (ideal for BCJ ARM64/x86 + LZMA2)"
         rec_mode = "lossless"
         reason = (
-            "Los ejecutables y librerías contienen instrucciones repetitivas; LocalPress "
-            "aplicará filtros BCJ (ARM64/x86) + LZMA2 para maximizar la reducción sin pérdida."
+            "Executables and libraries contain repetitive machine instructions; LocalPress will "
+            "apply BCJ (ARM64/x86) filters + LZMA2 for maximum lossless reduction."
         )
     elif category == "pdf":
-        comp_label = "Documento PDF (optimización nativa o .lpress sin pérdida)"
+        comp_label = "PDF document (native optimization or lossless .lpress)"
         rec_mode = "media"
         reason = (
-            "Puedes usar Modo Formato Extremo (con Ghostscript si está instalado) o "
-            "Sin Pérdida (.lpress) para comprimir flujos internos exactos."
+            "Use Extreme Format Mode (via Ghostscript if installed) or Lossless (.lpress) "
+            "for exact bit-level stream compression."
         )
     elif entropy < 4.5 or category in {"text_code", "audio_uncompressed"}:
-        comp_label = "Muy alta (reducción esperada 65%-95%)"
+        comp_label = "Very high (expected 65%–95% reduction)"
         rec_mode = "lossless"
         reason = (
-            "Baja entropía o datos estructurados: el modo Sin Pérdida (.lpress) con "
-            "preprocesadores + LZMA2/Brotli logrará una compresión masiva exacta."
+            "Low entropy or structured data: Lossless Mode (.lpress) with preprocessors + "
+            "LZMA2/Brotli will achieve massive bit-exact compression."
         )
     elif entropy < 6.8:
-        comp_label = "Alta / Media (reducción esperada 30%-70%)"
+        comp_label = "High / Medium (expected 30%–70% reduction)"
         rec_mode = "lossless"
-        reason = "El modo Sin Pérdida (.lpress) elegirá automáticamente el motor más compacto."
+        reason = "Lossless Mode (.lpress) will automatically pick the smallest engine."
     elif entropy < 7.6:
-        comp_label = "Moderada (reducción esperada 10%-35%)"
+        comp_label = "Moderate (expected 10%–35% reduction)"
         rec_mode = "lossless"
-        reason = "Compresión sin pérdida útil; prueba LZMA2 Extremo o Delta+XZ."
+        reason = "Useful lossless savings; try LZMA2 Extreme or Delta+XZ."
     else:
-        comp_label = "Baja (datos de alta entropía / ya comprimidos)"
+        comp_label = "Low (high-entropy / already-compressed data)"
         rec_mode = "lossless"
         reason = (
-            "Entropía cercana al límite teórico (8.0 bits/byte). Sin pérdida el ahorro será "
-            "pequeño; nunca superará el tamaño original gracias al fallback 'store'."
+            "Entropy is near the theoretical limit (8.0 bits/byte). Lossless savings will be "
+            "small; the 'store' fallback guarantees the payload never bloats."
         )
 
     return AnalysisReport(
