@@ -2,6 +2,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
+export PYTHONPATH="$(pwd)/src${PYTHONPATH:+:$PYTHONPATH}"
 
 if [ -x "/opt/homebrew/bin/python3.12" ]; then
   PY="/opt/homebrew/bin/python3.12"

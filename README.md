@@ -22,7 +22,7 @@
 ```bash
 ./start.sh
 ```
-This automatically opens **`http://127.0.0.1:8420`** in your browser (on macOS, you can also double-click `LocalPress.command`).
+This automatically opens **`http://127.0.0.1:8420`** in your browser (on macOS, you can also double-click `scripts/LocalPress.command`).
 
 From the UI you can:
 - Drag and drop **one or multiple files** (multiple files are bundled into a single solid `.lpress` archive).
@@ -119,23 +119,34 @@ Real results measured on reproducible synthetic test inputs with LocalPress v1.1
 
 ```text
 LocalPress/
+├── .github/workflows/ci.yml       # GitHub Actions CI (Python 3.10–3.12)
+├── docs/
+│   ├── CHANGELOG.md               # Release history
+│   └── CONTRIBUTING.md            # Contributor guide
+├── scripts/
+│   └── LocalPress.command         # macOS double-click launcher
+├── src/
+│   └── localpress/
+│       ├── cli.py                 # Full CLI with Rich tables
+│       ├── core/
+│       │   ├── analyzer.py        # Shannon entropy & magic-byte detection
+│       │   ├── binaries.py        # Native engine discovery
+│       │   ├── engines.py         # Multi-engine lossless racer (.lpress)
+│       │   ├── format.py          # .lpress container + sorted solid TAR
+│       │   ├── media.py           # AVIF/WebP/x265/AV1/Opus/Office/PDF
+│       │   └── preprocessors.py   # Reversible delta & transpose filters
+│       └── web/
+│           ├── server.py          # FastAPI backend & background job queue
+│           └── static/            # Zero-framework HTML/CSS/JS Web UI
+├── tests/
+│   ├── test_preprocessors.py      # Byte preprocessor round-trip tests
+│   ├── test_lossless_engines.py   # .lpress engine, folder & corruption tests
+│   ├── test_media.py              # Image, Office/ZIP & FFmpeg media tests
+│   └── test_cli_and_web.py        # CLI & FastAPI endpoint tests
 ├── start.sh                       # Quick launcher (Web UI or CLI)
-├── LocalPress.command             # macOS double-click launcher
-├── pyproject.toml                 # Python packaging & `localpress` entry point
-├── localpress/
-│   ├── cli.py                     # Full CLI with Rich tables
-│   ├── core/
-│   │   ├── analyzer.py            # Shannon entropy & magic-byte file detection
-│   │   ├── binaries.py            # Native engine discovery
-│   │   ├── engines.py             # Multi-engine lossless racer (.lpress)
-│   │   ├── format.py              # .lpress container + extension-sorted solid TAR
-│   │   ├── media.py               # AVIF/WebP/x265/AV1/Opus/Office/PDF optimizer
-│   │   └── preprocessors.py       # Reversible delta & transpose filters (NumPy/Python)
-│   └── web/
-│       ├── server.py              # FastAPI backend with streaming & background jobs
-│       └── static/                # Zero-framework HTML/CSS/JS Web UI
-└── tests/
-    └── test_localpress.py         # Automated 65-test suite
+├── pyproject.toml                 # Packaging & `localpress` entry point
+├── requirements.txt               # Optional full-stack dependencies
+└── LICENSE                        # MIT License
 ```
 
 ---
@@ -147,7 +158,7 @@ pip install -e ".[full,dev]"
 pytest -v
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md) for more details.
+See [CONTRIBUTING.md](docs/CONTRIBUTING.md) and [CHANGELOG.md](docs/CHANGELOG.md) for more details.
 
 ## License
 

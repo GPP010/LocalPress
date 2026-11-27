@@ -57,10 +57,12 @@ dev = [
 localpress = "localpress.cli:main"
 
 [tool.setuptools.packages.find]
+where = ["src"]
 include = ["localpress*"]
 
 [tool.setuptools.package-data]
 "localpress.web" = ["static/*"]
 
 [tool.pytest.ini_options]
+pythonpath = ["src"]
 testpaths = ["tests"]

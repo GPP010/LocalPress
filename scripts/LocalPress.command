@@ -1,5 +1,6 @@
 #!/bin/zsh
-cd "$(dirname "$0")" || exit 1
+cd "$(dirname "$0")/.." || exit 1
+export PYTHONPATH="$(pwd)/src${PYTHONPATH:+:$PYTHONPATH}"
 
 if [ -x "/opt/homebrew/bin/python3.12" ]; then
   PY="/opt/homebrew/bin/python3.12"
